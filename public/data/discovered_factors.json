@@ -1,407 +1,407 @@
 {
   "factors": [
     {
-      "ic_mean": 0.106,
-      "ic_std": 0.1338,
-      "icir": 0.7922,
+      "ic_mean": -0.0951,
+      "ic_std": 0.1201,
+      "icir": -0.7917,
       "valid_days": 112,
-      "abs_ic_mean": 0.106,
-      "expression": "(((ts_std(close,20) / ts_mean(high,5)) / open) / ts_mean(volume,10))"
+      "abs_ic_mean": 0.0951,
+      "expression": "((((high + high) - open) * (close / low)) - delay(high,40))"
     },
     {
-      "ic_mean": 0.0938,
-      "ic_std": 0.1326,
-      "icir": 0.7068,
+      "ic_mean": -0.0891,
+      "ic_std": 0.1169,
+      "icir": -0.7618,
       "valid_days": 112,
-      "abs_ic_mean": 0.0938,
-      "expression": "(ts_min(open,60) / close)"
+      "abs_ic_mean": 0.0891,
+      "expression": "delta(close,40)"
     },
     {
-      "ic_mean": 0.0924,
-      "ic_std": 0.1183,
-      "icir": 0.7812,
+      "ic_mean": -0.087,
+      "ic_std": 0.1162,
+      "icir": -0.7493,
       "valid_days": 112,
-      "abs_ic_mean": 0.0924,
-      "expression": "(ts_mean(close,40) - ts_max(close,5))"
-    },
-    {
-      "ic_mean": -0.0878,
-      "ic_std": 0.1178,
-      "icir": -0.7455,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0878,
-      "expression": "delta(low,40)"
-    },
-    {
-      "ic_mean": 0.0862,
-      "ic_std": 0.1175,
-      "icir": 0.7334,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0862,
-      "expression": "((delay(low,60) - (high + delta(open,40))) * (low / low))"
-    },
-    {
-      "ic_mean": 0.0855,
-      "ic_std": 0.1157,
-      "icir": 0.7392,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0855,
-      "expression": "((low * (delay(close,40) - open)) / high)"
-    },
-    {
-      "ic_mean": -0.0852,
-      "ic_std": 0.1133,
-      "icir": -0.7522,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0852,
-      "expression": "delta(open,40)"
-    },
-    {
-      "ic_mean": -0.0847,
-      "ic_std": 0.1388,
-      "icir": -0.6103,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0847,
-      "expression": "(high / ts_mean(high,40))"
-    },
-    {
-      "ic_mean": -0.0847,
-      "ic_std": 0.1129,
-      "icir": -0.7499,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0847,
+      "abs_ic_mean": 0.087,
       "expression": "delta(high,40)"
     },
     {
-      "ic_mean": -0.0826,
-      "ic_std": 0.1122,
-      "icir": -0.7356,
+      "ic_mean": -0.0847,
+      "ic_std": 0.1321,
+      "icir": -0.6416,
       "valid_days": 112,
-      "abs_ic_mean": 0.0826,
-      "expression": "(delta(low,5) + delta(open,40))"
+      "abs_ic_mean": 0.0847,
+      "expression": "(open - ts_mean(low,40))"
     },
     {
-      "ic_mean": -0.081,
-      "ic_std": 0.1174,
-      "icir": -0.6902,
+      "ic_mean": 0.0809,
+      "ic_std": 0.122,
+      "icir": 0.6631,
       "valid_days": 112,
-      "abs_ic_mean": 0.081,
-      "expression": "((delta(open,40) + close) - delay(close,10))"
+      "abs_ic_mean": 0.0809,
+      "expression": "(ts_std(high,5) + ((ts_mean(low,40) - high) * low))"
     },
     {
-      "ic_mean": 0.0774,
-      "ic_std": 0.1253,
-      "icir": 0.6173,
+      "ic_mean": 0.0745,
+      "ic_std": 0.1306,
+      "icir": 0.5704,
       "valid_days": 112,
-      "abs_ic_mean": 0.0774,
-      "expression": "(delay(high,40) - ts_max(low,60))"
+      "abs_ic_mean": 0.0745,
+      "expression": "((low * (ts_min(open,40) + (ts_std(open,20) - high))) + (high / volume))"
     },
     {
-      "ic_mean": -0.0764,
-      "ic_std": 0.1012,
-      "icir": -0.7548,
+      "ic_mean": -0.0743,
+      "ic_std": 0.1062,
+      "icir": -0.7001,
       "valid_days": 112,
-      "abs_ic_mean": 0.0764,
-      "expression": "ts_corr(volume,close,10)"
+      "abs_ic_mean": 0.0743,
+      "expression": "(delta(open,40) * open)"
     },
     {
-      "ic_mean": -0.0757,
-      "ic_std": 0.1167,
-      "icir": -0.6486,
+      "ic_mean": -0.0715,
+      "ic_std": 0.1426,
+      "icir": -0.5017,
       "valid_days": 112,
-      "abs_ic_mean": 0.0757,
-      "expression": "((high + delta(close,20)) - low)"
+      "abs_ic_mean": 0.0715,
+      "expression": "(delta(open,60) / high)"
     },
     {
-      "ic_mean": -0.0744,
-      "ic_std": 0.1402,
-      "icir": -0.5309,
+      "ic_mean": -0.0714,
+      "ic_std": 0.1619,
+      "icir": -0.4412,
       "valid_days": 112,
-      "abs_ic_mean": 0.0744,
+      "abs_ic_mean": 0.0714,
+      "expression": "(delta(open,20) + close)"
+    },
+    {
+      "ic_mean": -0.0712,
+      "ic_std": 0.1159,
+      "icir": -0.6144,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0712,
+      "expression": "(delta(high,40) * ts_max(open,60))"
+    },
+    {
+      "ic_mean": -0.0701,
+      "ic_std": 0.1446,
+      "icir": -0.4845,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0701,
       "expression": "ts_std(high,5)"
     },
     {
-      "ic_mean": -0.0737,
-      "ic_std": 0.1053,
-      "icir": -0.6994,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0737,
-      "expression": "(delta(low,40) / ts_mean(volume,5))"
-    },
-    {
-      "ic_mean": -0.0733,
-      "ic_std": 0.117,
-      "icir": -0.6259,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0733,
-      "expression": "delta(close,60)"
-    },
-    {
-      "ic_mean": -0.0733,
-      "ic_std": 0.117,
-      "icir": -0.6259,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0733,
-      "expression": "(close - delay(close,60))"
-    },
-    {
-      "ic_mean": -0.0732,
-      "ic_std": 0.1059,
-      "icir": -0.6907,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0732,
-      "expression": "(ts_min(close,20) * delta(open,40))"
-    },
-    {
-      "ic_mean": 0.0725,
-      "ic_std": 0.1059,
-      "icir": 0.685,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0725,
-      "expression": "(open / (((volume * close) * (close / low)) - close))"
-    },
-    {
-      "ic_mean": -0.0725,
-      "ic_std": 0.1081,
-      "icir": -0.6709,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0725,
-      "expression": "(open * (ts_corr(high,open,40) / ((low - ts_std(close,40)) * (open - ts_mean(volume,10)))))"
-    },
-    {
-      "ic_mean": -0.0717,
-      "ic_std": 0.1634,
-      "icir": -0.4388,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0717,
-      "expression": "(ts_min(low,20) + delta(open,20))"
-    },
-    {
-      "ic_mean": 0.0715,
-      "ic_std": 0.1055,
-      "icir": 0.6773,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0715,
-      "expression": "(low / (volume * low))"
-    },
-    {
-      "ic_mean": -0.0711,
-      "ic_std": 0.1199,
-      "icir": -0.593,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0711,
-      "expression": "delta(low,60)"
-    },
-    {
-      "ic_mean": 0.0708,
-      "ic_std": 0.1321,
-      "icir": 0.5355,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0708,
-      "expression": "(close / ((ts_std(open,40) * (ts_std(close,20) + ts_std(close,60))) * delay(volume,20)))"
-    },
-    {
-      "ic_mean": 0.0698,
-      "ic_std": 0.1083,
-      "icir": 0.6449,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0698,
-      "expression": "(((low - low) - (close / high)) / (((close * ts_std(low,20)) - ts_max(volume,20)) - (high + (close * delay(open,40)))))"
-    },
-    {
       "ic_mean": -0.0694,
-      "ic_std": 0.1191,
-      "icir": -0.583,
+      "ic_std": 0.1284,
+      "icir": -0.5406,
       "valid_days": 112,
       "abs_ic_mean": 0.0694,
-      "expression": "delta(open,60)"
+      "expression": "(high / delay(open,20))"
     },
     {
-      "ic_mean": -0.0693,
-      "ic_std": 0.148,
-      "icir": -0.468,
-      "valid_days": 112,
+      "ic_mean": 0.0693,
+      "ic_std": 0.171,
+      "icir": 0.405,
+      "valid_days": 106,
       "abs_ic_mean": 0.0693,
-      "expression": "(high - low)"
+      "expression": "(high / (((delay(high,60) - close) / (volume / delay(close,5))) * ((low * ts_std(close,20)) * low)))"
     },
     {
-      "ic_mean": -0.0687,
-      "ic_std": 0.145,
-      "icir": -0.474,
+      "ic_mean": -0.069,
+      "ic_std": 0.1488,
+      "icir": -0.4632,
       "valid_days": 112,
-      "abs_ic_mean": 0.0687,
+      "abs_ic_mean": 0.069,
       "expression": "ts_std(close,5)"
     },
     {
-      "ic_mean": -0.0686,
-      "ic_std": 0.162,
-      "icir": -0.4236,
+      "ic_mean": -0.0681,
+      "ic_std": 0.148,
+      "icir": -0.4603,
       "valid_days": 112,
-      "abs_ic_mean": 0.0686,
-      "expression": "(ts_mean(low,40) / (delay(low,40) / close))"
+      "abs_ic_mean": 0.0681,
+      "expression": "(high / (delay(high,40) / ts_std(high,40)))"
     },
     {
-      "ic_mean": 0.0679,
-      "ic_std": 0.1188,
-      "icir": 0.5715,
+      "ic_mean": -0.067,
+      "ic_std": 0.1391,
+      "icir": -0.4816,
       "valid_days": 112,
-      "abs_ic_mean": 0.0679,
-      "expression": "(ts_std(close,5) - delta(high,60))"
+      "abs_ic_mean": 0.067,
+      "expression": "(high - ts_mean(low,5))"
     },
     {
-      "ic_mean": -0.0655,
-      "ic_std": 0.1636,
-      "icir": -0.4003,
+      "ic_mean": -0.0668,
+      "ic_std": 0.1598,
+      "icir": -0.4184,
       "valid_days": 112,
-      "abs_ic_mean": 0.0655,
-      "expression": "(high + (ts_min(low,60) - delay(close,20)))"
+      "abs_ic_mean": 0.0668,
+      "expression": "(ts_min(low,60) / (((volume / volume) - (ts_mean(close,20) * ts_mean(open,10))) - low))"
+    },
+    {
+      "ic_mean": 0.0642,
+      "ic_std": 0.1635,
+      "icir": 0.3928,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0642,
+      "expression": "(((ts_mean(open,60) + high) / close) / ts_min(high,20))"
     },
     {
       "ic_mean": -0.0641,
-      "ic_std": 0.158,
-      "icir": -0.4059,
+      "ic_std": 0.1272,
+      "icir": -0.5037,
       "valid_days": 112,
       "abs_ic_mean": 0.0641,
-      "expression": "(((close / close) + (delay(close,5) * low)) / ts_min(low,40))"
-    },
-    {
-      "ic_mean": 0.0641,
-      "ic_std": 0.1632,
-      "icir": 0.3925,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0641,
-      "expression": "(ts_max(high,40) - (open + ts_mean(open,20)))"
+      "expression": "delta(high,60)"
     },
     {
       "ic_mean": -0.064,
-      "ic_std": 0.1433,
-      "icir": -0.4468,
-      "valid_days": 112,
+      "ic_std": 0.173,
+      "icir": -0.3703,
+      "valid_days": 97,
       "abs_ic_mean": 0.064,
-      "expression": "ts_std(open,5)"
+      "expression": "(ts_mean(open,40) / (((high - ts_mean(low,60)) * ts_std(open,40)) / high))"
     },
     {
-      "ic_mean": -0.0639,
-      "ic_std": 0.1456,
-      "icir": -0.4391,
+      "ic_mean": 0.0637,
+      "ic_std": 0.1623,
+      "icir": 0.3925,
       "valid_days": 112,
-      "abs_ic_mean": 0.0639,
-      "expression": "ts_std(high,60)"
+      "abs_ic_mean": 0.0637,
+      "expression": "((ts_corr(high,volume,10) + ((volume / low) + ts_max(high,5))) / (close * (volume + (close - ts_std(low,40)))))"
     },
     {
-      "ic_mean": -0.0632,
-      "ic_std": 0.1638,
-      "icir": -0.3859,
+      "ic_mean": -0.0633,
+      "ic_std": 0.1284,
+      "icir": -0.4933,
       "valid_days": 112,
-      "abs_ic_mean": 0.0632,
-      "expression": "(high + delta(low,5))"
+      "abs_ic_mean": 0.0633,
+      "expression": "delta(open,60)"
     },
     {
-      "ic_mean": -0.0631,
-      "ic_std": 0.1442,
-      "icir": -0.438,
+      "ic_mean": -0.0633,
+      "ic_std": 0.1294,
+      "icir": -0.4893,
       "valid_days": 112,
-      "abs_ic_mean": 0.0631,
-      "expression": "(open - ts_min(low,20))"
+      "abs_ic_mean": 0.0633,
+      "expression": "delta(low,60)"
     },
     {
-      "ic_mean": -0.0629,
-      "ic_std": 0.1454,
-      "icir": -0.4327,
+      "ic_mean": -0.063,
+      "ic_std": 0.1618,
+      "icir": -0.3892,
+      "valid_days": 112,
+      "abs_ic_mean": 0.063,
+      "expression": "((delta(low,20) / (ts_min(high,40) - (open / delay(low,10)))) + high)"
+    },
+    {
+      "ic_mean": 0.0629,
+      "ic_std": 0.1616,
+      "icir": 0.3894,
       "valid_days": 112,
       "abs_ic_mean": 0.0629,
-      "expression": "ts_std(close,60)"
-    },
-    {
-      "ic_mean": 0.0627,
-      "ic_std": 0.1391,
-      "icir": 0.4506,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0627,
-      "expression": "(ts_min(open,20) - ts_mean(close,10))"
-    },
-    {
-      "ic_mean": 0.0625,
-      "ic_std": 0.1631,
-      "icir": 0.3833,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0625,
-      "expression": "((delay(open,20) / ts_max(low,10)) - close)"
+      "expression": "(ts_std(close,40) - high)"
     },
     {
       "ic_mean": -0.0624,
-      "ic_std": 0.1602,
-      "icir": -0.3895,
+      "ic_std": 0.1608,
+      "icir": -0.3877,
       "valid_days": 112,
       "abs_ic_mean": 0.0624,
-      "expression": "(ts_corr(open,high,20) + ((close + ts_min(high,60)) + delta(high,60)))"
+      "expression": "(close - ts_std(close,60))"
     },
     {
       "ic_mean": -0.0623,
-      "ic_std": 0.1629,
-      "icir": -0.3821,
+      "ic_std": 0.1453,
+      "icir": -0.4288,
       "valid_days": 112,
       "abs_ic_mean": 0.0623,
-      "expression": "((close + (ts_corr(open,high,40) / low)) - (open / (volume / ts_max(low,60))))"
-    },
-    {
-      "ic_mean": -0.0623,
-      "ic_std": 0.1466,
-      "icir": -0.4249,
-      "valid_days": 112,
-      "abs_ic_mean": 0.0623,
-      "expression": "ts_std(open,60)"
+      "expression": "ts_std(high,60)"
     },
     {
       "ic_mean": -0.0622,
-      "ic_std": 0.1611,
-      "icir": -0.3862,
+      "ic_std": 0.1602,
+      "icir": -0.3886,
       "valid_days": 112,
       "abs_ic_mean": 0.0622,
-      "expression": "(high + ((low - delay(volume,10)) / ((delay(high,5) / low) - (delay(close,40) * delay(volume,20)))))"
+      "expression": "(close + ts_corr(low,volume,60))"
     },
     {
-      "ic_mean": 0.062,
-      "ic_std": 0.1658,
-      "icir": 0.3737,
+      "ic_mean": -0.0614,
+      "ic_std": 0.1449,
+      "icir": -0.4235,
       "valid_days": 112,
-      "abs_ic_mean": 0.062,
-      "expression": "(high / (close * (ts_mean(low,5) * (low * low))))"
+      "abs_ic_mean": 0.0614,
+      "expression": "ts_std(close,10)"
     },
     {
-      "ic_mean": 0.0619,
-      "ic_std": 0.1632,
-      "icir": 0.3795,
+      "ic_mean": -0.0613,
+      "ic_std": 0.1502,
+      "icir": -0.4085,
       "valid_days": 112,
-      "abs_ic_mean": 0.0619,
-      "expression": "((((open * low) / open) / close) - close)"
+      "abs_ic_mean": 0.0613,
+      "expression": "ts_std(open,5)"
     },
     {
-      "ic_mean": 0.0618,
-      "ic_std": 0.1635,
-      "icir": 0.3779,
+      "ic_mean": -0.0612,
+      "ic_std": 0.1139,
+      "icir": -0.5375,
       "valid_days": 112,
-      "abs_ic_mean": 0.0618,
-      "expression": "((((open / open) / volume) * (ts_max(open,40) / (high + volume))) - close)"
+      "abs_ic_mean": 0.0612,
+      "expression": "((volume * (close - low)) / delay(volume,5))"
     },
     {
-      "ic_mean": -0.0618,
-      "ic_std": 0.1617,
-      "icir": -0.3821,
+      "ic_mean": -0.0609,
+      "ic_std": 0.1181,
+      "icir": -0.5155,
       "valid_days": 112,
-      "abs_ic_mean": 0.0618,
-      "expression": "(ts_corr(high,low,60) * close)"
+      "abs_ic_mean": 0.0609,
+      "expression": "(delta(low,10) + (volume / (delay(volume,60) - high)))"
     },
     {
-      "ic_mean": -0.0618,
-      "ic_std": 0.1637,
-      "icir": -0.3776,
+      "ic_mean": 0.0608,
+      "ic_std": 0.1618,
+      "icir": 0.3756,
       "valid_days": 112,
-      "abs_ic_mean": 0.0618,
-      "expression": "(low - ts_std(open,60))"
+      "abs_ic_mean": 0.0608,
+      "expression": "((low / (high + (high - low))) - open)"
+    },
+    {
+      "ic_mean": 0.0605,
+      "ic_std": 0.1366,
+      "icir": 0.4426,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0605,
+      "expression": "(delay(high,60) / delay(close,5))"
+    },
+    {
+      "ic_mean": -0.0603,
+      "ic_std": 0.1622,
+      "icir": -0.3715,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0603,
+      "expression": "ts_max(close,5)"
+    },
+    {
+      "ic_mean": -0.0603,
+      "ic_std": 0.1459,
+      "icir": -0.4132,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0603,
+      "expression": "ts_std(open,60)"
+    },
+    {
+      "ic_mean": -0.0601,
+      "ic_std": 0.162,
+      "icir": -0.3709,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0601,
+      "expression": "ts_max(high,5)"
+    },
+    {
+      "ic_mean": -0.06,
+      "ic_std": 0.1614,
+      "icir": -0.3715,
+      "valid_days": 112,
+      "abs_ic_mean": 0.06,
+      "expression": "((ts_mean(open,10) / open) + low)"
+    },
+    {
+      "ic_mean": -0.0598,
+      "ic_std": 0.1605,
+      "icir": -0.3726,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0598,
+      "expression": "ts_min(close,5)"
+    },
+    {
+      "ic_mean": -0.0597,
+      "ic_std": 0.1612,
+      "icir": -0.3707,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0597,
+      "expression": "ts_mean(high,5)"
+    },
+    {
+      "ic_mean": -0.0595,
+      "ic_std": 0.1607,
+      "icir": -0.3702,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0595,
+      "expression": "ts_min(low,10)"
+    },
+    {
+      "ic_mean": -0.0593,
+      "ic_std": 0.162,
+      "icir": -0.3659,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0593,
+      "expression": "ts_max(low,5)"
+    },
+    {
+      "ic_mean": -0.0592,
+      "ic_std": 0.1456,
+      "icir": -0.4064,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0592,
+      "expression": "ts_std(low,60)"
+    },
+    {
+      "ic_mean": -0.0592,
+      "ic_std": 0.1608,
+      "icir": -0.3679,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0592,
+      "expression": "ts_min(open,5)"
+    },
+    {
+      "ic_mean": -0.0591,
+      "ic_std": 0.1602,
+      "icir": -0.3692,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0591,
+      "expression": "(low + (high + ts_corr(low,volume,5)))"
+    },
+    {
+      "ic_mean": -0.0591,
+      "ic_std": 0.1616,
+      "icir": -0.3656,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0591,
+      "expression": "ts_min(high,10)"
+    },
+    {
+      "ic_mean": -0.0588,
+      "ic_std": 0.1611,
+      "icir": -0.365,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0588,
+      "expression": "ts_mean(low,5)"
+    },
+    {
+      "ic_mean": -0.0588,
+      "ic_std": 0.1609,
+      "icir": -0.3657,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0588,
+      "expression": "ts_max(high,10)"
+    },
+    {
+      "ic_mean": -0.0585,
+      "ic_std": 0.1614,
+      "icir": -0.3627,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0585,
+      "expression": "ts_mean(open,5)"
+    },
+    {
+      "ic_mean": -0.0582,
+      "ic_std": 0.1612,
+      "icir": -0.3608,
+      "valid_days": 112,
+      "abs_ic_mean": 0.0582,
+      "expression": "ts_mean(close,10)"
     }
   ],
-  "discovered_at": "2026-11-29T04:18:33.497095",
+  "discovered_at": "2026-12-07T13:50:18.824244",
   "count": 50,
   "generated": 500
 }
