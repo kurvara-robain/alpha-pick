@@ -138,6 +138,7 @@ export function buildDataVersion(meta: {
   klineDays: number
   upCount: number
   downCount: number
+  klineFailed?: number
 }): DataVersion {
   const date = meta.fetchedAt.slice(0, 10)
   const checks: DataQualityCheck[] = [
@@ -171,10 +172,13 @@ export function buildDataVersion(meta: {
     source: meta.source,
     stockCount: meta.stockCount,
     klineDays: meta.klineDays,
+    failureCount: meta.klineFailed,
     qualityGate: {
       passed,
       checks,
-      summary: `${checks.filter((c) => c.passed).length}/${checks.length} 项通过`,
+      summary: `${checks.filter((c) => c.passed).length}/${checks.length} 项通过${
+        typeof meta.klineFailed === 'number' && meta.klineFailed > 0 ? ` · 失败 ${meta.klineFailed}` : ''
+      }`,
     },
   }
 }

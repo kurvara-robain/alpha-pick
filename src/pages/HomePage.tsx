@@ -148,12 +148,12 @@ export default function HomePage() {
           <div className="mt-2 grid grid-cols-4 gap-2 text-xs">
             {[
               { label: '批次', value: snap?.batchId ?? dataVersion?.batchId ?? '—' },
-              { label: '快照ID', value: snap?.id ?? '无' },
+              { label: '快照ID', value: snap?.id ?? '未注册（实时模式）' },
               { label: '覆盖', value: (snap?.stockCount ?? dataVersion?.stockCount ?? 0).toLocaleString('zh-CN') },
               { label: 'K线天数', value: snap?.klineDays ?? dataVersion?.klineDays ?? '—' },
               { label: '数据源', value: snap?.source ?? dataVersion?.source ?? '—' },
               { label: '同步状态', value: snap?.syncStatus ?? (dataVersion?.qualityGate.passed ? 'synced' : 'unknown') },
-              { label: '失败数', value: snap?.failureCount ?? '—' },
+              { label: '失败数', value: snap?.failureCount ?? dataVersion?.failureCount ?? '—' },
               { label: 'PIT 基准', value: pit.active ? (pit.asOfDate ?? '—') : '实时' },
             ].map((m) => (
               <div key={m.label} className="rounded bg-gray-50 p-2 text-center">
