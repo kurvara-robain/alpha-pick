@@ -19,6 +19,8 @@ export interface DataVersion {
   klineDays: number
   /** 质量门禁结果 */
   qualityGate: DataQualityGate
+  /** 同步失败数（来自 meta.klineFailed，无则 undefined） */
+  failureCount?: number
   /** 生成脚本版本/哈希 */
   scriptHash?: string
 }

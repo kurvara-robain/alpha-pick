@@ -87,6 +87,7 @@ export interface MarketMeta {
   upCount: number // 上涨家数
   downCount: number // 下跌家数
   turnoverYi: number // 两市成交额（亿元）
+  klineFailed?: number // K线拉取失败数（同步过程统计）
 }
 
 /** factor-research.json：单个 IC 统计块（ML 合成等条目的部分指标可为 null） */
