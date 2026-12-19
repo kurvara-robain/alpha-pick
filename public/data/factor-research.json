@@ -1938,14 +1938,14 @@
    "ic10": null,
    "ic40": null,
    "ic20": {
-    "mean": 0.1253,
-    "ir": 0.73,
+    "mean": 0.1198,
+    "ir": 0.71,
     "tstat": null,
     "posRatio": null,
-    "dates": 170
+    "dates": 173
    },
-   "dic20": 0.1253,
-   "dicir20": 0.73,
+   "dic20": 0.1198,
+   "dicir20": 0.71,
    "spread20": null,
    "spreadPosRatio": null
   }
