@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { BrainCircuit, Clock } from 'lucide-react'
+import { BrainCircuit, Clock, HelpCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Toaster } from '@/components/ui/sonner'
+import GuideDrawer from '@/components/GuideDrawer'
 import { getPitContext, setActivePit, subscribePit } from '@/lib/dataSnapshotStore'
 import { getTeamState, setActiveRole, subscribeTeamState, type TeamRole } from '@/lib/teamStateStore'
 
@@ -71,6 +72,7 @@ export default function Layout() {
   const menuItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({})
   const { pathname } = useLocation()
   const [pitTick, setPitTick] = useState(0)
+  const [guideOpen, setGuideOpen] = useState(false)
   const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
   const activeRole = teamState.role
   const highlightedGroups = ROLE_HIGHLIGHT_GROUPS[activeRole]
@@ -254,7 +256,16 @@ export default function Layout() {
                 </button>
               ))}
             </div>
-            <span className="hidden whitespace-nowrap text-[10px] text-gray-500 md:inline">
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-gray-700 bg-white/5 px-2 py-1 text-[11px] font-medium text-gray-300 transition-colors hover:border-amber-500/60 hover:text-amber-300"
+              title="3 分钟新手使用指南"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-amber-400" />
+              指南
+            </button>
+            <span className="hidden whitespace-nowrap text-[10px] text-gray-500 lg:inline">
               {new Date().toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric' })}
             </span>
           </div>
@@ -308,6 +319,7 @@ export default function Layout() {
         <span className="ml-3 text-gray-300">不构成投资建议</span>
       </footer>
 
+      <GuideDrawer open={guideOpen} onClose={() => setGuideOpen(false)} />
       <Toaster richColors position="top-center" />
     </div>
   )

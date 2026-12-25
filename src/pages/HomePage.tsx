@@ -88,9 +88,10 @@ export default function HomePage() {
     toast.success('已提交至管理视角投研看板')
   }
 
-  const handleSearch = () => {
-    if (!query.trim()) return
-    const route = searchRoute(query)
+  const runSearch = (rawQuery: string) => {
+    const q = rawQuery.trim()
+    if (!q) return
+    const route = searchRoute(q)
     // 持仓/板块等非筛选类查询：原路由直达，不创建 Run（legacy 行为）
     if (route === '/holdings' || route === '/market') {
       navigate(route)
@@ -99,11 +100,13 @@ export default function HomePage() {
     // V2 主链接线：NL → createDraftRun（搜索词完整落入 originalQuery）→ 携带 runId 跳转
     // 规则8：优先使用活动 PIT 基准日期（pit.active && pit.asOfDate），否则今日
     const asOfDate = pit.active && pit.asOfDate ? pit.asOfDate : todayAsOfDate()
-    const run = createDraftRun({ raw: query }, asOfDate)
+    const run = createDraftRun({ raw: q }, asOfDate)
     // 规则3：NL 立即转成可执行配置（策略/因子快照），而非 0/0 空配置
-    void seedRunFromNL(run.id, query, run.asOfDate)
+    void seedRunFromNL(run.id, q, run.asOfDate)
     navigate(`${route}?runId=${run.id}`)
   }
+
+  const handleSearch = () => runSearch(query)
 
   return (
     <div className="space-y-6">
@@ -134,6 +137,28 @@ export default function HomePage() {
           <Button onClick={handleSearch} className="mr-1 bg-amber-500 px-5 py-2.5 text-white hover:bg-amber-600">
             <Sparkles className="h-4 w-4 mr-2" />搜索
           </Button>
+        </div>
+        {/* 新手一键体验示例短句 */}
+        <div className="mx-auto mt-2.5 flex max-w-2xl flex-wrap items-center justify-center gap-1.5 text-xs">
+          <span className="text-[11px] text-gray-400">试试点一下：</span>
+          {[
+            '找低估值高ROE的股票',
+            '近20个交易日涨幅排名前30%且剔除ST',
+            '贵州茅台估值分析',
+            '分析持仓风险',
+          ].map((sample) => (
+            <button
+              key={sample}
+              type="button"
+              onClick={() => {
+                setQuery(sample)
+                runSearch(sample)
+              }}
+              className="rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-[11px] text-gray-600 transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
+            >
+              {sample}
+            </button>
+          ))}
         </div>
       </div>
 
