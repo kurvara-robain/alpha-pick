@@ -7,6 +7,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
   Legend,
   Line,
@@ -89,6 +91,15 @@ function ResultView({ result }: { result: BacktestResult }) {
     { label: '胜率', value: `${m.winRate.toFixed(1)}%`, cls: 'text-gray-900' },
     { label: '换手率', value: `${m.turnover}%`, cls: 'text-gray-900' },
   ]
+  const drawdownCurve = useMemo(() => {
+    let peak = 1
+    return result.curve.map((pt) => {
+      if (pt.strategy > peak) peak = pt.strategy
+      const dd = peak > 0 ? ((pt.strategy / peak) - 1) * 100 : 0
+      return { date: pt.date, drawdown: Number(dd.toFixed(2)) }
+    })
+  }, [result.curve])
+
   return (
     <div className="space-y-4">
       {/* 可信度标记 + 一键导出汇报 */}
@@ -187,7 +198,7 @@ function ResultView({ result }: { result: BacktestResult }) {
               <Line
                 type="monotone"
                 dataKey="strategy"
-                stroke="#22d3ee"
+                stroke="#175CD3"
                 strokeWidth={2}
                 dot={false}
               />
@@ -203,6 +214,53 @@ function ResultView({ result }: { result: BacktestResult }) {
           </ResponsiveContainer>
         </div>
       </div>
+
+      {/* 动态回撤曲线（Underwater Drawdown） */}
+      {drawdownCurve.length >= 2 && (
+        <div className="rounded-xl border border-gray-200 bg-white p-4">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-sm font-medium text-gray-800">历史回撤水面图（Underwater Drawdown）</span>
+            <span className="font-mono text-xs tabular-nums text-rose-600">
+              最大回撤 {fmtPct(m.maxDrawdown)}
+            </span>
+          </div>
+          <div className="h-36 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={drawdownCurve} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+                <defs>
+                  <linearGradient id="ddFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#f43f5e" stopOpacity={0.04} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 10 }} tickLine={false} />
+                <YAxis
+                  domain={['auto', 0]}
+                  tick={{ fill: '#64748b', fontSize: 10 }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={48}
+                  tickFormatter={(v: number) => `${v.toFixed(0)}%`}
+                />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  labelStyle={{ color: '#94a3b8' }}
+                  formatter={(value) => [`${Number(value).toFixed(2)}%`, '相对前期高点回撤']}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="drawdown"
+                  stroke="#e11d48"
+                  strokeWidth={1.5}
+                  fill="url(#ddFill)"
+                  dot={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       {/* 历史各期选股池回放 */}
       <div className="rounded-xl border border-gray-200 bg-white p-4">
@@ -487,7 +545,7 @@ function RunBacktest({ runId }: { runId: string }) {
               <Button
                 onClick={handleRun}
                 disabled={running || run.status === 'completed' || run.status === 'running_backtest'}
-                className="ml-auto bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+                className="ml-auto bg-[#175CD3] text-white hover:bg-[#1849A9]"
               >
                 {running || run.status === 'running_backtest' ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
                 {running || run.status === 'running_backtest'
@@ -807,7 +865,7 @@ function LegacyBacktest() {
           <Button
             onClick={handleRun}
             disabled={running || (strategyIds.length === 0 && factorIds.length === 0)}
-            className="ml-auto bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+            className="ml-auto bg-[#175CD3] text-white hover:bg-[#1849A9]"
           >
             {running ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
             {running ? '历史回放计算中…' : '固定组合历史回放'}

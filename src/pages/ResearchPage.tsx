@@ -24,6 +24,15 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import {
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+} from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -651,11 +660,44 @@ export default function ResearchPage() {
             </div>
           </div>
 
-          {/* 维度 */}
+          {/* 维度：雷达图 + 细项折叠列表 */}
           <div>
             <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900"><Layers className="h-4 w-4 text-amber-500" />多维度分析</h3>
-            <div className="space-y-2">
-              {report.dimensions.map((dim) => (<DimensionPanel key={dim.dimensionId} dim={dim} />))}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+              {report.dimensions.length >= 3 && (
+                <div className="rounded-lg border border-gray-200 bg-white p-4">
+                  <div className="mb-1 text-xs font-semibold text-gray-700">能力雷达图（0–100分）</div>
+                  <div className="h-56 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RadarChart
+                        data={report.dimensions.map((d) => ({
+                          name: d.name,
+                          score: d.score,
+                        }))}
+                      >
+                        <PolarGrid stroke="#e5e7eb" />
+                        <PolarAngleAxis dataKey="name" tick={{ fill: '#475569', fontSize: 11 }} />
+                        <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 9 }} />
+                        <Tooltip
+                          contentStyle={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 12 }}
+                          formatter={(v: number) => [`${v} 分`, '维度得分']}
+                        />
+                        <Radar
+                          name="得分"
+                          dataKey="score"
+                          stroke="#175CD3"
+                          fill="#175CD3"
+                          fillOpacity={0.22}
+                          strokeWidth={2}
+                        />
+                      </RadarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+              <div className="space-y-2">
+                {report.dimensions.map((dim) => (<DimensionPanel key={dim.dimensionId} dim={dim} />))}
+              </div>
             </div>
           </div>
 

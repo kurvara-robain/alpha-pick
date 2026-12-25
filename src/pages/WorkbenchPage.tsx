@@ -352,7 +352,7 @@ function RunWorkbench({ runId }: { runId: string }) {
             <Button
               onClick={handleRun}
               disabled={!canRun || run.status === 'screened' || run.status === 'running_screen' || run.status === 'running_backtest'}
-              className="w-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+              className="w-full bg-[#175CD3] text-white hover:bg-[#1849A9] disabled:opacity-50"
             >
               <Play className="size-4" />
               {loading
@@ -783,7 +783,7 @@ function LegacyWorkbench() {
             <Button
               onClick={handleRun}
               disabled={!canRun}
-              className="w-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+              className="w-full bg-[#175CD3] text-white hover:bg-[#1849A9] disabled:opacity-50"
             >
               <Play className="size-4" />
               {loading ? '筛选引擎运行中…' : '生成备选清单'}

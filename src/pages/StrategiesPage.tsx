@@ -344,7 +344,7 @@ export default function StrategiesPage() {
             <Button
               onClick={handleParse}
               disabled={parsing || !nlText.trim()}
-              className="self-start bg-cyan-500 text-slate-950 hover:bg-cyan-400 md:self-end"
+              className="self-start bg-[#175CD3] text-white hover:bg-[#1849A9] md:self-end"
             >
               {parsing ? (
                 <>
@@ -485,7 +485,7 @@ export default function StrategiesPage() {
                   </div>
                   <Button
                     onClick={handleSave}
-                    className="bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+                    className="bg-[#175CD3] text-white hover:bg-[#1849A9]"
                   >
                     确认保存
                   </Button>

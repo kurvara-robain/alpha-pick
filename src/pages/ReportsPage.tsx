@@ -244,7 +244,7 @@ export default function ReportsPage() {
         <Button
           onClick={onGenerate}
           disabled={loading}
-          className="bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+          className="bg-[#175CD3] text-white hover:bg-[#1849A9]"
         >
           {loading ? (
             <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -303,7 +303,7 @@ export default function ReportsPage() {
           <Button
             onClick={onGenerate}
             disabled={loading}
-            className="mt-5 bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+            className="mt-5 bg-[#175CD3] text-white hover:bg-[#1849A9]"
           >
             {loading ? (
               <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />

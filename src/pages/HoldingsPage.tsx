@@ -606,7 +606,7 @@ export default function HoldingsPage() {  const db = useDB()
             onChange={(e) => setShares(e.target.value)}
             className="border-gray-300 bg-gray-100/50 font-mono text-gray-800"
           />
-          <Button onClick={onAdd} className="bg-cyan-500 text-slate-950 hover:bg-cyan-400">
+          <Button onClick={onAdd} className="bg-[#175CD3] text-white hover:bg-[#1849A9]">
             <Plus className="mr-1 h-4 w-4" />
             添加持仓
           </Button>

@@ -211,9 +211,9 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans text-gray-900 antialiased">
-      <header className={cn('sticky top-0 z-40 border-b-2 bg-[#1A1A2E] transition-colors', roleConfig.headerBorder)}>
-        <div className="mx-auto flex h-12 max-w-7xl items-center gap-2 px-4">
+    <div className="min-h-screen bg-[#F5F7FA] font-sans text-gray-900 antialiased">
+      <header className={cn('sticky top-0 z-40 border-b-2 bg-[#101828] transition-colors', roleConfig.headerBorder)}>
+        <div className="mx-auto flex h-[54px] max-w-7xl items-center gap-2 px-4">
           {/* Brand */}
           <Link to="/" className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-80">
             <span className="flex h-7 w-7 items-center justify-center rounded bg-amber-500">
@@ -301,7 +301,7 @@ export default function Layout() {
             {allMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-1.5 grid w-[340px] grid-cols-2 gap-3 rounded-lg border border-gray-700 bg-[#1A1A2E] p-3 shadow-2xl"
+                className="absolute right-0 top-full mt-1.5 grid w-[340px] grid-cols-2 gap-3 rounded-lg border border-gray-700 bg-[#101828] p-3 shadow-2xl"
               >
                 {ALL_MODULE_GROUPS.map((group) => (
                   <div key={group.label}>

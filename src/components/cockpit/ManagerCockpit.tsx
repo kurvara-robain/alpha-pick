@@ -379,14 +379,26 @@ export default function ManagerCockpit({
           </button>
         </div>
         <p className="mt-2 text-xs leading-relaxed opacity-90">{macroRegime.advice}</p>
+        {/* 宏观广度双色可视化条 */}
+        <div className="mt-2.5">
+          <div className="mb-1 flex items-center justify-between text-[10px] opacity-80">
+            <span>上涨家数占比 {macroRegime.upRatio.toFixed(1)}%</span>
+            <span>下跌家数占比 {(100 - macroRegime.upRatio).toFixed(1)}%</span>
+          </div>
+          <div className="flex h-2 overflow-hidden rounded-full bg-black/10">
+            <div className="bg-rose-500/80" style={{ width: `${macroRegime.upRatio}%` }} />
+            <div className="bg-emerald-500/80" style={{ width: `${100 - macroRegime.upRatio}%` }} />
+          </div>
+        </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
           {indices.map((idx) => (
-            <div key={idx.name} className="rounded-lg border border-black/5 bg-white/80 px-2.5 py-2 text-center">
+            <div key={idx.name} className="rounded-lg border border-black/5 bg-white/85 px-2.5 py-2 text-center">
               <div className="text-[11px] text-gray-500">{idx.name.replace('指数', '')}</div>
               <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-gray-900">
                 {fmtNum(idx.value)}
               </div>
               <div className={`font-mono text-[11px] tabular-nums ${pctColor(idx.changePct)}`}>
+                {idx.changePct >= 0 ? '▲ ' : '▼ '}
                 {fmtPct(idx.changePct)}
               </div>
             </div>
@@ -449,6 +461,30 @@ export default function ManagerCockpit({
             </div>
           </div>
         </div>
+
+        {/* 双账本资产构成比例条 */}
+        {ledger.all.total > 0 && (
+          <div className="mt-3 rounded-lg border border-gray-200 bg-[#F5F7FA] px-3 py-2">
+            <div className="mb-1 flex items-center justify-between text-[11px] text-gray-500">
+              <span>
+                实盘账本 {((ledger.live.total / ledger.all.total) * 100).toFixed(1)}%（¥{fmtNum(ledger.live.total, 0)}）
+              </span>
+              <span>
+                模拟账本 {((ledger.sim.total / ledger.all.total) * 100).toFixed(1)}%（¥{fmtNum(ledger.sim.total, 0)}）
+              </span>
+            </div>
+            <div className="flex h-2 overflow-hidden rounded-full bg-gray-200">
+              <div
+                className="bg-[#175CD3]"
+                style={{ width: `${(ledger.live.total / ledger.all.total) * 100}%` }}
+              />
+              <div
+                className="bg-amber-500"
+                style={{ width: `${(ledger.sim.total / ledger.all.total) * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* 风控红灯区 */}
         <div className="mt-3">
