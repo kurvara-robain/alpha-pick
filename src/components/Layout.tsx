@@ -1,23 +1,84 @@
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { BrainCircuit, Clock, HelpCircle } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { BrainCircuit, Clock, Grid2X2, HelpCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Toaster } from '@/components/ui/sonner'
 import GuideDrawer from '@/components/GuideDrawer'
 import { getPitContext, setActivePit, subscribePit } from '@/lib/dataSnapshotStore'
 import { getTeamState, setActiveRole, subscribeTeamState, type TeamRole } from '@/lib/teamStateStore'
 
-interface NavGroup {
+interface NavItem {
+  to: string
   label: string
-  items: { to: string; label: string }[]
 }
 
-const NAV_GROUPS: NavGroup[] = [
+interface NavGroup {
+  label: string
+  items: NavItem[]
+}
+
+const ROLE_META: Record<
+  TeamRole,
+  {
+    shortLabel: string
+    fullLabel: string
+    pillActive: string
+    navActive: string
+    headerBorder: string
+    items: NavItem[]
+  }
+> = {
+  manager: {
+    shortLabel: '管理',
+    fullLabel: '管理视角',
+    pillActive: 'bg-amber-500 text-[#1A1A2E]',
+    navActive: 'border-b-2 border-amber-400 bg-white/10 text-amber-400',
+    headerBorder: 'border-amber-500/40',
+    items: [
+      { to: '/', label: '驾驶舱' },
+      { to: '/market', label: '市场宏观' },
+      { to: '/holdings', label: '持仓诊股' },
+      { to: '/simtrade', label: '模拟组合' },
+      { to: '/reports', label: '研究报告' },
+    ],
+  },
+  researcher: {
+    shortLabel: '研究',
+    fullLabel: '研究视角',
+    pillActive: 'bg-cyan-400 text-[#1A1A2E]',
+    navActive: 'border-b-2 border-cyan-400 bg-white/10 text-cyan-300',
+    headerBorder: 'border-cyan-500/40',
+    items: [
+      { to: '/', label: '工作台' },
+      { to: '/strategies', label: '策略池' },
+      { to: '/workbench', label: '组合筛选' },
+      { to: '/research', label: '个股投研' },
+      { to: '/backtest', label: '回测分析' },
+      { to: '/my-stocks', label: '自选持仓' },
+    ],
+  },
+  developer: {
+    shortLabel: '研发',
+    fullLabel: '研发视角',
+    pillActive: 'bg-violet-500 text-white',
+    navActive: 'border-b-2 border-violet-400 bg-white/10 text-violet-300',
+    headerBorder: 'border-violet-500/40',
+    items: [
+      { to: '/', label: '实验室' },
+      { to: '/factors', label: '因子实验室' },
+      { to: '/strategies', label: '策略与DSL' },
+      { to: '/pit', label: 'PIT时间旅行' },
+      { to: '/backtest', label: '回测引擎' },
+    ],
+  },
+}
+
+const ROLE_ORDER: TeamRole[] = ['manager', 'researcher', 'developer']
+
+const ALL_MODULE_GROUPS: NavGroup[] = [
   {
     label: '市场',
-    items: [
-      { to: '/market', label: '市场全览' },
-    ],
+    items: [{ to: '/market', label: '市场全览' }],
   },
   {
     label: '选股',
@@ -39,43 +100,26 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: '交易',
+    label: '交易与我的',
     items: [
       { to: '/simtrade', label: '模拟交易' },
       { to: '/holdings', label: '持仓诊股' },
-    ],
-  },
-  {
-    label: '我的',
-    items: [
       { to: '/my-stocks', label: '自选与持仓' },
     ],
   },
 ]
 
-const ROLE_OPTIONS: { key: TeamRole; label: string }[] = [
-  { key: 'manager', label: '管理视角' },
-  { key: 'researcher', label: '研究视角' },
-  { key: 'developer', label: '研发视角' },
-]
-
-const ROLE_HIGHLIGHT_GROUPS: Record<TeamRole, string[]> = {
-  manager: ['市场', '交易', '研究'],
-  researcher: ['选股', '研究', '我的'],
-  developer: ['选股', '研究'],
-}
-
 export default function Layout() {
-  const [openGroup, setOpenGroup] = useState<string | null>(null)
-  const navRef = useRef<HTMLElement>(null)
-  const menuRefs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const menuItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({})
+  const [allMenuOpen, setAllMenuOpen] = useState(false)
+  const allMenuRef = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [pitTick, setPitTick] = useState(0)
   const [guideOpen, setGuideOpen] = useState(false)
+
   const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
   const activeRole = teamState.role
-  const highlightedGroups = ROLE_HIGHLIGHT_GROUPS[activeRole]
+  const roleConfig = ROLE_META[activeRole]
 
   useEffect(() => subscribePit(() => setPitTick((t) => t + 1)), [])
   void pitTick
@@ -88,174 +132,170 @@ export default function Layout() {
 
   // 分页标题
   const pageTitle = useMemo(() => {
-    for (const g of NAV_GROUPS) {
+    if (pathname === '/') return `${roleConfig.fullLabel}｜AlphaMind 量化投研`
+    for (const g of ALL_MODULE_GROUPS) {
       for (const item of g.items) {
         if (item.to === pathname || pathname.startsWith(item.to + '/')) {
           return `${item.label}｜AlphaMind 量化投研`
         }
       }
     }
-    if (pathname === '/') return 'AlphaMind 量化投研'
     return 'AlphaMind 量化投研'
-  }, [pathname])
+  }, [pathname, roleConfig.fullLabel])
   useEffect(() => { document.title = pageTitle }, [pageTitle])
 
-  // 点击外部关闭
+  // 点击外部或按 Escape 关闭「全部模块」下拉
   useEffect(() => {
+    if (!allMenuOpen) return
     const handleClickOutside = (e: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node)) {
-        setOpenGroup(null)
+      if (allMenuRef.current && !allMenuRef.current.contains(e.target as Node)) {
+        setAllMenuOpen(false)
       }
     }
-    if (openGroup) document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [openGroup])
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAllMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [allMenuOpen])
 
-  // 菜单键盘导航
-  const handleButtonKeyDown = (e: React.KeyboardEvent, label: string) => {
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
-      e.preventDefault()
-      setOpenGroup(label)
-      // 聚焦首个菜单项
-      setTimeout(() => {
-        const firstKey = `${label}-0`
-        menuItemRefs.current[firstKey]?.focus()
-      }, 0)
-    }
-  }
-
-  const handleMenuKeyDown = (e: React.KeyboardEvent, label: string, itemIndex: number, items: NavGroup['items']) => {
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      setOpenGroup(null)
-      menuRefs.current[label]?.focus()
-      return
-    }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault()
-      const delta = e.key === 'ArrowDown' ? 1 : -1
-      const nextIndex = ((itemIndex + delta) % items.length + items.length) % items.length
-      menuItemRefs.current[`${label}-${nextIndex}`]?.focus()
-    }
-    if (e.key === 'Home') {
-      e.preventDefault()
-      menuItemRefs.current[`${label}-0`]?.focus()
-    }
-    if (e.key === 'End') {
-      e.preventDefault()
-      menuItemRefs.current[`${label}-${items.length - 1}`]?.focus()
+  // 切换工作区角色：同步切换顶栏专属菜单并立即进入该角色默认主工作台
+  const handleSwitchRole = (nextRole: TeamRole) => {
+    setActiveRole(nextRole)
+    setAllMenuOpen(false)
+    if (pathname !== '/') {
+      navigate('/')
     }
   }
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans text-gray-900 antialiased">
-      <header className="sticky top-0 z-40 border-b border-gray-700 bg-[#1A1A2E]">
-        <div className="mx-auto flex h-11 max-w-7xl items-center gap-0 px-4">
+      <header className={cn('sticky top-0 z-40 border-b-2 bg-[#1A1A2E] transition-colors', roleConfig.headerBorder)}>
+        <div className="mx-auto flex h-12 max-w-7xl items-center gap-2 px-4">
           {/* Brand */}
-          <Link to="/" className="mr-3 flex shrink-0 items-center gap-2 hover:opacity-80 transition-opacity">
+          <Link to="/" className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-80">
             <span className="flex h-7 w-7 items-center justify-center rounded bg-amber-500">
               <BrainCircuit size={14} className="text-[#1A1A2E]" />
             </span>
-            <span className="text-sm font-bold tracking-wide text-white">
-              AlphaMind<span className="ml-1 text-amber-500">量化投研</span>
+            <span className="whitespace-nowrap text-sm font-bold tracking-wide text-white">
+              AlphaMind<span className="ml-1 hidden text-amber-500 sm:inline">量化投研</span>
             </span>
           </Link>
 
-          {/* Navigation groups */}
-          <nav ref={navRef} className="flex h-full items-center">
-            {NAV_GROUPS.map((group) => {
-              const isOpen = openGroup === group.label
-              const isRoleFocus = highlightedGroups.includes(group.label)
+          {/* 工作区角色切换（顶层一级上下文） */}
+          <div
+            className="ml-2 flex shrink-0 items-center rounded-md border border-gray-700 bg-white/5 p-0.5"
+            role="group"
+            aria-label="团队角色工作区切换"
+          >
+            {ROLE_ORDER.map((roleKey) => {
+              const meta = ROLE_META[roleKey]
+              const isSelected = activeRole === roleKey
               return (
-                <div key={group.label} className="relative h-full">
-                  {group.items.length === 1 ? (
-                    <NavLink
-                      to={group.items[0].to}
-                      className={({ isActive }) =>
-                        cn(
-                          'flex h-full items-center gap-1 whitespace-nowrap rounded-t-sm px-3 text-xs font-medium transition-colors',
-                          isActive
-                            ? 'border-b-2 border-amber-500 bg-white/10 text-amber-400'
-                            : 'text-gray-400 hover:bg-white/5 hover:text-gray-200',
-                        )
-                      }
-                    >
-                      {group.label}
-                      {isRoleFocus && <span className="h-1 w-1 rounded-full bg-amber-400/80" />}
-                    </NavLink>
-                  ) : (
-                    <>
-                      <button
-                        className={cn(
-                          'flex h-full items-center gap-1 whitespace-nowrap rounded-t-sm px-3 text-xs font-medium transition-colors',
-                          isOpen
-                            ? 'border-b-2 border-amber-500 bg-white/10 text-amber-400'
-                            : 'text-gray-400 hover:bg-white/5 hover:text-gray-200',
-                        )}
-                        onClick={() => setOpenGroup(isOpen ? null : group.label)}
-                        onKeyDown={(e) => handleButtonKeyDown(e, group.label)}
-                        ref={(el) => { menuRefs.current[group.label] = el }}
-                        aria-haspopup="menu"
-                        aria-expanded={isOpen}
-                      >
-                        {group.label}
-                        {isRoleFocus && <span className="h-1 w-1 rounded-full bg-amber-400/80" />}
-                        <svg className={cn('h-3 w-3 opacity-50 transition-transform', isOpen && 'rotate-180')} viewBox="0 0 10 6"><path d="M0 0l5 6 5-6z" fill="currentColor" /></svg>
-                      </button>
-                      {isOpen && (
-                        <div className="absolute left-0 top-full min-w-[140px] rounded-b border border-t-0 border-gray-600 bg-[#1A1A2E] py-1 shadow-xl" role="menu">
-                          {group.items.map((item, idx) => (
-                            <NavLink
-                              key={item.to}
-                              to={item.to}
-                              onClick={() => setOpenGroup(null)}
-                              onKeyDown={(e) => handleMenuKeyDown(e, group.label, idx, group.items)}
-                              ref={(el) => { menuItemRefs.current[`${group.label}-${idx}`] = el }}
-                              role="menuitem"
-                              className={({ isActive }) =>
-                                cn(
-                                  'block px-3 py-1.5 text-xs transition-colors',
-                                  isActive
-                                    ? 'bg-amber-500/15 text-amber-400 font-medium'
-                                    : 'text-gray-400 hover:bg-white/5 hover:text-gray-200',
-                                )
-                              }
-                            >
-                              {item.label}
-                            </NavLink>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )
-            })}
-          </nav>
-
-          {/* Right side: 三角色视角切换 + 日期 */}
-          <div className="ml-auto flex shrink-0 items-center gap-3">
-            <div
-              className="flex shrink-0 items-center rounded-md border border-gray-700 bg-white/5 p-0.5"
-              role="group"
-              aria-label="团队角色视角切换"
-            >
-              {ROLE_OPTIONS.map((opt) => (
                 <button
-                  key={opt.key}
+                  key={roleKey}
                   type="button"
-                  onClick={() => setActiveRole(opt.key)}
+                  onClick={() => handleSwitchRole(roleKey)}
+                  title={`切换到${meta.fullLabel}工作区`}
                   className={cn(
-                    'whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
-                    activeRole === opt.key
-                      ? 'bg-amber-500 text-[#1A1A2E]'
-                      : 'text-gray-400 hover:text-gray-200',
+                    'whitespace-nowrap rounded px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                    isSelected
+                      ? meta.pillActive
+                      : 'text-gray-400 hover:bg-white/5 hover:text-gray-200',
                   )}
                 >
-                  {opt.label}
+                  {meta.shortLabel}
                 </button>
-              ))}
-            </div>
+              )
+            })}
+          </div>
+
+          <span className="mx-1 hidden h-4 w-px shrink-0 bg-gray-700 md:inline-block" />
+
+          {/* 当前角色专属平铺一级菜单 */}
+          <nav className="flex h-full min-w-0 items-center overflow-x-auto">
+            {roleConfig.items.map((item) => (
+              <NavLink
+                key={`${activeRole}-${item.to}`}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  cn(
+                    'flex h-full shrink-0 items-center whitespace-nowrap px-3 text-xs font-medium transition-colors',
+                    isActive
+                      ? roleConfig.navActive
+                      : 'text-gray-300 hover:bg-white/5 hover:text-white',
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* 全部模块快捷菜单（小团队自由串门入口） */}
+          <div ref={allMenuRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setAllMenuOpen((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={allMenuOpen}
+              className={cn(
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition-colors',
+                allMenuOpen
+                  ? 'bg-white/10 text-white'
+                  : 'text-gray-400 hover:bg-white/5 hover:text-gray-200',
+              )}
+            >
+              <Grid2X2 className="h-3.5 w-3.5" />
+              全部
+              <svg className={cn('h-2.5 w-2.5 opacity-60 transition-transform', allMenuOpen && 'rotate-180')} viewBox="0 0 10 6">
+                <path d="M0 0l5 6 5-6z" fill="currentColor" />
+              </svg>
+            </button>
+
+            {allMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-1.5 grid w-[340px] grid-cols-2 gap-3 rounded-lg border border-gray-700 bg-[#1A1A2E] p-3 shadow-2xl"
+              >
+                {ALL_MODULE_GROUPS.map((group) => (
+                  <div key={group.label}>
+                    <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                      {group.label}
+                    </div>
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          role="menuitem"
+                          onClick={() => setAllMenuOpen(false)}
+                          className={({ isActive }) =>
+                            cn(
+                              'block rounded px-2 py-1 text-xs transition-colors',
+                              isActive
+                                ? 'bg-amber-500/20 font-medium text-amber-400'
+                                : 'text-gray-300 hover:bg-white/5 hover:text-white',
+                            )
+                          }
+                        >
+                          {item.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right side: 使用指南 + 日期 */}
+          <div className="ml-auto flex shrink-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
@@ -265,7 +305,7 @@ export default function Layout() {
               <HelpCircle className="h-3.5 w-3.5 text-amber-400" />
               指南
             </button>
-            <span className="hidden whitespace-nowrap text-[10px] text-gray-500 lg:inline">
+            <span className="hidden whitespace-nowrap text-[10px] text-gray-500 xl:inline">
               {new Date().toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric' })}
             </span>
           </div>
