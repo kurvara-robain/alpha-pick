@@ -19,6 +19,7 @@ import type {
   ResearchQuestion,
   ScreeningSpec,
   Strategy,
+  StrategyCondition,
   StrategySnapshot,
 } from './types'
 
@@ -772,4 +773,58 @@ export function getBacktestRunRecord(runId: string): BacktestRunRecord | null {
   if (!run?.backtestRunId) return null
   const rec = getDB().backtestRunRecords.find((r) => r.id === run.backtestRunId)
   return rec ? deepClone(rec) : null
+}
+
+/**
+ * 基于已有 Run 创建对照实验（不修改原冻结 Run，保留原结果以便并排对比）。
+ * 可选附加 extraConditions（如 AI 助手追问“去掉小市值后表现如何”生成的对照条件）。
+ */
+export function forkRunForComparison(
+  sourceRunId: string,
+  opts?: { titleSuffix?: string; extraConditions?: StrategyCondition[] },
+): ExperimentRun {
+  const src = findRun(sourceRunId)
+  if (!src) throw new ExperimentRunError(`[forkRunForComparison] 源 Run 不存在: ${sourceRunId}`, 'NOT_FOUND')
+
+  const suffix = opts?.titleSuffix?.trim() || '对照实验'
+  const newRaw = `${src.originalQuery.raw || `Run #${src.id.slice(-6)}`} · ${suffix}`
+  const draft = createDraftRun({ raw: newRaw }, src.asOfDate)
+
+  const clonedStrategies: Strategy[] = src.strategySnapshots.map(strategyFromSnapshot)
+  const clonedFactors: Factor[] = src.factorSnapshots.map(factorFromSnapshot)
+
+  if (opts?.extraConditions && opts.extraConditions.length > 0) {
+    if (clonedStrategies.length > 0) {
+      clonedStrategies[0] = {
+        ...clonedStrategies[0],
+        id: uid(),
+        name: `${clonedStrategies[0].name}（对照）`,
+        conditions: [...clonedStrategies[0].conditions, ...opts.extraConditions],
+      }
+    } else {
+      clonedStrategies.push({
+        id: uid(),
+        name: 'AI 对照策略',
+        description: newRaw,
+        kind: 'temp',
+        enabled: true,
+        conditions: [...opts.extraConditions],
+        unsupported: [],
+        source: 'nl',
+        createdAt: nowIso(),
+      })
+    }
+  }
+
+  if (clonedStrategies.length > 0 || clonedFactors.length > 0) {
+    const spec = buildScreeningSpec(src.asOfDate, clonedStrategies, clonedFactors)
+    return updateRunConfiguration(
+      draft.id,
+      { ...spec, rebalance: src.screeningSpec.rebalance },
+      snapshotStrategies(clonedStrategies),
+      snapshotFactors(clonedFactors),
+      deepClone(src.combinationLogic),
+    )
+  }
+  return draft
 }

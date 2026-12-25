@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { BrainCircuit, Clock, CloudOff, FlaskConical, Grid2X2, HelpCircle, X } from 'lucide-react'
+import { Bot, BrainCircuit, Clock, CloudOff, FlaskConical, GitBranch, Grid2X2, HelpCircle, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Toaster } from '@/components/ui/sonner'
 import GuideDrawer from '@/components/GuideDrawer'
+import AIAssistantDrawer from '@/components/AIAssistantDrawer'
 import { getPitContext, setActivePit, subscribePit } from '@/lib/dataSnapshotStore'
-import { getCandidateSnapshot, getRun } from '@/lib/experimentRun'
+import { forkRunForComparison, getCandidateSnapshot, getRun } from '@/lib/experimentRun'
 import { subscribeDB } from '@/lib/store'
 import {
   getTeamState,
@@ -126,6 +128,7 @@ export default function Layout() {
   const [pitTick, setPitTick] = useState(0)
   const [dbTick, setDbTick] = useState(0)
   const [guideOpen, setGuideOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
 
   const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
   const activeRole = teamState.role
@@ -334,8 +337,17 @@ export default function Layout() {
             )}
           </div>
 
-          {/* Right side: 使用指南 + 日期 */}
-          <div className="ml-auto flex shrink-0 items-center gap-2.5">
+          {/* Right side: AI助手 + 使用指南 + 日期 */}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAiOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-blue-500/40 bg-[#175CD3]/20 px-2.5 py-1 text-[11px] font-medium text-blue-200 transition-colors hover:bg-[#175CD3]/40 hover:text-white"
+              title="打开右侧 AI 研究助手（支持条件核查与对照实验）"
+            >
+              <Bot className="h-3.5 w-3.5 text-amber-400" />
+              AI 助手
+            </button>
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
@@ -352,18 +364,20 @@ export default function Layout() {
         </div>
       </header>
 
-      {/* 团队状态同步失败提醒（绝不静默丢弃） */}
-      {teamState.syncStatus === 'error' && (
-        <div className="border-b border-rose-200 bg-rose-50">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-rose-800 sm:px-6">
+      {/* 团队状态同步失败或冲突提醒（绝不静默丢弃或静默覆盖） */}
+      {(teamState.syncStatus === 'error' || teamState.syncStatus === 'conflict') && (
+        <div className={cn('border-b', teamState.syncStatus === 'conflict' ? 'border-amber-300 bg-amber-50' : 'border-rose-200 bg-rose-50')}>
+          <div className={cn('mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6', teamState.syncStatus === 'conflict' ? 'text-amber-900' : 'text-rose-800')}>
             <span className="flex items-center gap-1.5">
-              <CloudOff className="h-3.5 w-3.5 shrink-0 text-rose-600" />
-              团队状态暂未同步到服务端（仅本机草稿保存）：{teamState.syncError ?? '连接失败'}
+              <CloudOff className={cn('h-3.5 w-3.5 shrink-0', teamState.syncStatus === 'conflict' ? 'text-amber-600' : 'text-rose-600')} />
+              {teamState.syncStatus === 'conflict'
+                ? (teamState.syncError ?? '检测到服务端版本冲突，已保留双方修改')
+                : `团队状态暂未同步到服务端（仅本机草稿保存）：${teamState.syncError ?? '连接失败'}`}
             </span>
             <button
               type="button"
               onClick={() => retryTeamSync()}
-              className="font-medium text-rose-700 hover:underline"
+              className="font-medium underline"
             >
               立即重试同步
             </button>
@@ -398,6 +412,20 @@ export default function Layout() {
               <Link to={`/backtest?runId=${activeRun.id}`} className="font-medium text-amber-800 hover:underline">
                 回测
               </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  const forked = forkRunForComparison(activeRun.id, { titleSuffix: '对照' })
+                  setActiveRunId(forked.id)
+                  toast.success(`已创建对照实验 #${forked.id.slice(-6)}，原实验保持冻结不变`)
+                  navigate(`/strategies?runId=${forked.id}`)
+                }}
+                className="inline-flex items-center gap-0.5 font-medium text-[#175CD3] hover:underline"
+                title="克隆当前研究为新的草稿 Run 进行对照实验，不破坏原冻结结果"
+              >
+                <GitBranch className="h-3 w-3" />
+                对照实验
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -463,6 +491,7 @@ export default function Layout() {
       </footer>
 
       <GuideDrawer open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <AIAssistantDrawer open={aiOpen} onClose={() => setAiOpen(false)} activeRunId={activeRun?.id ?? null} />
       <Toaster richColors position="top-center" />
     </div>
   )

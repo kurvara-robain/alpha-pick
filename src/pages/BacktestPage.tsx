@@ -149,6 +149,19 @@ function ResultView({ result }: { result: BacktestResult }) {
         </span>
       </div>
 
+      {/* 数据缺口明示（若存在缺失历史财务序列等情况） */}
+      {Array.isArray((result as BacktestResult & { dataGaps?: string[] }).dataGaps) &&
+        ((result as BacktestResult & { dataGaps?: string[] }).dataGaps?.length ?? 0) > 0 && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-relaxed text-rose-800">
+            <div className="font-semibold">数据缺口与口径提示</div>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+              {((result as BacktestResult & { dataGaps?: string[] }).dataGaps ?? []).map((gap, i) => (
+                <li key={i}>{gap}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
       {/* 绩效指标 */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {metrics.map((x) => (

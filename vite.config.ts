@@ -176,15 +176,30 @@ function teamStateApi(): Plugin {
       req.on("end", () => {
         if (res.headersSent) return
         try {
-          const body = JSON.parse(Buffer.concat(chunks).toString("utf8"))
+          const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>
           if (typeof body !== "object" || body === null) {
             json(res, 400, { ok: false, error: "invalid team-state payload" })
             return
           }
           fs.mkdirSync(DIR, { recursive: true })
-          fs.writeFileSync(TMP, JSON.stringify(body, null, 2))
+          let existing: Record<string, unknown> | null = null
+          try {
+            existing = JSON.parse(fs.readFileSync(FILE, "utf8")) as Record<string, unknown>
+          } catch {
+            existing = null
+          }
+          const serverRev = typeof existing?.revision === "number" ? existing.revision : 0
+          const baseRev = typeof body.baseRevision === "number" ? body.baseRevision : serverRev
+          if (existing && baseRev < serverRev) {
+            json(res, 409, { ok: false, conflict: true, serverState: existing })
+            return
+          }
+          const nextRev = serverRev + 1
+          const nextState: Record<string, unknown> = { ...body, revision: nextRev }
+          delete nextState.baseRevision
+          fs.writeFileSync(TMP, JSON.stringify(nextState, null, 2))
           fs.renameSync(TMP, FILE)
-          json(res, 200, { ok: true })
+          json(res, 200, { ok: true, revision: nextRev })
         } catch {
           json(res, 400, { ok: false, error: "invalid JSON body" })
         }

@@ -43,8 +43,19 @@ export default function HomePage() {
   const [query, setQuery] = useState('')
   const [alerts, setAlerts] = useState(getAlerts())
   const [showAlerts, setShowAlerts] = useState(false)
+  const [showQualityDetail, setShowQualityDetail] = useState(false)
+  const [qualityChecks, setQualityChecks] = useState<{ name: string; value: string; ok: boolean }[]>([])
   const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
   const db = useSyncExternalStore(subscribeDB, getDB)
+
+  useEffect(() => {
+    fetch('/data/data-quality.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { checks?: { name: string; value: string; ok: boolean }[] } | null) => {
+        if (d && Array.isArray(d.checks)) setQualityChecks(d.checks)
+      })
+      .catch(() => { /* ignore */ })
+  }, [])
 
   useEffect(() => {
     requestNotificationPermission()
@@ -403,12 +414,36 @@ export default function HomePage() {
           : 'border-emerald-300 bg-emerald-50 text-emerald-700'
         return (
           <Card className="p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900"><Database className="h-4 w-4 text-amber-500" />数据健康</h3>
-              <Badge variant="outline" className={statusCls}>
-                {statusText}
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className={statusCls}>
+                  {statusText}
+                </Badge>
+                {qualityChecks.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowQualityDetail((v) => !v)}
+                    className="text-xs font-medium text-[#175CD3] hover:underline"
+                  >
+                    {showQualityDetail ? '收起明细' : `质检明细 (${qualityChecks.length})`}
+                  </button>
+                )}
+              </div>
             </div>
+            {showQualityDetail && qualityChecks.length > 0 && (
+              <div className="mt-2.5 grid grid-cols-1 gap-1.5 rounded-lg border border-gray-200 bg-[#F5F7FA] p-2.5 text-xs sm:grid-cols-2">
+                {qualityChecks.map((chk) => (
+                  <div key={chk.name} className="flex items-center justify-between gap-2 rounded bg-white px-2.5 py-1.5">
+                    <span className="font-medium text-gray-700">{chk.name}</span>
+                    <span className={`font-mono text-[11px] ${chk.ok ? 'text-emerald-700' : 'text-rose-600'}`}>
+                      {chk.ok ? '✓ ' : '✗ '}
+                      {chk.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               {[
                 { label: '数据批次', value: snap?.batchId ?? dataVersion?.batchId ?? '—' },

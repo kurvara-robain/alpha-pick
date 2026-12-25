@@ -47,11 +47,12 @@ export interface RegistryEntry {
   updatedAt: string
 }
 
-export type TeamSyncStatus = 'idle' | 'syncing' | 'synced' | 'error'
+export type TeamSyncStatus = 'idle' | 'syncing' | 'synced' | 'error' | 'conflict'
 
 export interface TeamState {
   role: TeamRole
   activeRunId: string | null
+  revision: number
   proposals: ResearchProposal[]
   factorRegistry: Record<string, RegistryEntry>
   strategyRegistry: Record<string, RegistryEntry>
@@ -68,6 +69,7 @@ const listeners = new Set<() => void>()
 const DEFAULT_STATE: TeamState = {
   role: 'researcher',
   activeRunId: null,
+  revision: 0,
   proposals: [],
   factorRegistry: {},
   strategyRegistry: {},
@@ -96,6 +98,7 @@ function readLocal(): TeamState {
       const value: TeamState = {
         role: savedRole ?? parsed.role ?? 'researcher',
         activeRunId: savedRunId,
+        revision: typeof parsed.revision === 'number' ? parsed.revision : 0,
         proposals: Array.isArray(parsed.proposals) ? parsed.proposals : [],
         factorRegistry: parsed.factorRegistry ?? {},
         strategyRegistry: parsed.strategyRegistry ?? {},
@@ -127,11 +130,56 @@ function setRuntimeSync(status: TeamSyncStatus, error: string | null): void {
   notify()
 }
 
+/** 合并本机与服务端并发修改（按提案 ID 与注册表时间戳保留双方变更，避免相互覆盖） */
+export function mergeTeamStates(
+  local: TeamState,
+  server: Partial<TeamState>,
+): TeamState {
+  const byId = new Map<string, ResearchProposal>()
+  for (const p of Array.isArray(server.proposals) ? server.proposals : []) {
+    byId.set(p.id, p)
+  }
+  for (const p of local.proposals) {
+    const existing = byId.get(p.id)
+    if (!existing) {
+      byId.set(p.id, p)
+    } else {
+      const localTs = p.reviewedAt ?? p.createdAt
+      const serverTs = existing.reviewedAt ?? existing.createdAt
+      byId.set(p.id, localTs >= serverTs ? p : existing)
+    }
+  }
+  const mergedProposals = [...byId.values()].sort((a, b) =>
+    a.createdAt < b.createdAt ? 1 : -1,
+  )
+
+  const mergeReg = (
+    a: Record<string, RegistryEntry>,
+    b?: Record<string, RegistryEntry>,
+  ): Record<string, RegistryEntry> => {
+    const out: Record<string, RegistryEntry> = { ...(b ?? {}) }
+    for (const [k, v] of Object.entries(a)) {
+      if (!out[k] || v.updatedAt >= out[k].updatedAt) out[k] = v
+    }
+    return out
+  }
+
+  return {
+    ...local,
+    revision: Math.max(local.revision, typeof server.revision === 'number' ? server.revision : 0),
+    proposals: mergedProposals,
+    factorRegistry: mergeReg(local.factorRegistry, server.factorRegistry),
+    strategyRegistry: mergeReg(local.strategyRegistry, server.strategyRegistry),
+    updatedAt: new Date().toISOString(),
+  }
+}
+
 function syncToServer(state: TeamState): void {
   if (typeof fetch === 'undefined') return
   setRuntimeSync('syncing', null)
   const payload = {
     role: state.role,
+    baseRevision: state.revision,
     proposals: state.proposals,
     factorRegistry: state.factorRegistry,
     strategyRegistry: state.strategyRegistry,
@@ -142,8 +190,22 @@ function syncToServer(state: TeamState): void {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-    .then((res) => {
+    .then(async (res) => {
+      if (res.status === 409) {
+        const body = (await res.json()) as { serverState?: Partial<TeamState> }
+        if (body.serverState) {
+          const merged = mergeTeamStates(readLocal(), body.serverState)
+          saveLocal(merged, false)
+        }
+        setRuntimeSync('conflict', '检测到服务端有新变更，已自动合并保留双方修改，请点击重新同步')
+        return
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = (await res.json()) as { revision?: number }
+      if (typeof data.revision === 'number') {
+        const cur = readLocal()
+        saveLocal({ ...cur, revision: data.revision }, false)
+      }
       setRuntimeSync('synced', null)
     })
     .catch((err: unknown) => {
@@ -159,6 +221,7 @@ function saveLocal(next: TeamState, sync = true): TeamState {
   const stamped: TeamState = { ...next, updatedAt: new Date().toISOString() }
   const raw = JSON.stringify({
     role: stamped.role,
+    revision: stamped.revision,
     proposals: stamped.proposals,
     factorRegistry: stamped.factorRegistry,
     strategyRegistry: stamped.strategyRegistry,

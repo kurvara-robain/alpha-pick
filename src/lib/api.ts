@@ -495,10 +495,11 @@ export async function runBacktestForRun(
 async function runBacktestWithPool(config: BacktestConfig, pool: WatchItem[]): Promise<BacktestResult> {
   if (pool.length === 0) throw new Error('当前策略组合在全市场未筛出股票，无法回测，请放宽条件')
 
-  // 2. 加载真实 K 线与基准
-  const [klineList, indices] = await Promise.all([
+  // 2. 加载真实 K 线、基准与数据版本元数据
+  const [klineList, indices, meta] = await Promise.all([
     Promise.all(pool.map((p) => loadKline(p.code).catch(() => null))),
     loadIndices(),
+    loadMeta().catch(() => null),
   ])
   const benchRows = (indices.series.find((s) => s.code === BENCH_CODE) ?? indices.series[0])?.series ?? []
   if (benchRows.length === 0) throw new Error('基准指数数据缺失，无法回测')
@@ -633,6 +634,9 @@ async function runBacktestWithPool(config: BacktestConfig, pool: WatchItem[]): P
     id: uid(),
     config,
     credibility: 'simulation',
+    dataVersion: meta
+      ? `${meta.source}@${meta.fetchedAt.slice(0, 10)} · ${meta.stockCount}只 · 等权回放`
+      : 'local-snapshot · 等权回放',
     metrics: {
       totalReturn: Number(totalReturn.toFixed(1)),
       annualReturn: Number(annualReturn.toFixed(1)),

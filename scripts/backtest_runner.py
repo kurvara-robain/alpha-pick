@@ -362,6 +362,49 @@ def run_backtest(args):
     win_rate = round((period_wins / period_total) * 100, 1) if period_total > 0 else 50.0
     annual_turnover = round((turnover_sum / max(years, 0.1)) * 100)
 
+    # 加载沪深300基准曲线（真实对照，不再硬编码 1.0）
+    bench_map = {}
+    indices_file = DATA_DIR / 'indices.json'
+    if indices_file.exists():
+        try:
+            idx_data = json.loads(indices_file.read_text(encoding='utf-8'))
+            series_list = idx_data.get('series') or []
+            hs300 = next((s for s in series_list if s.get('code') == 'sh000300'), series_list[0] if series_list else None)
+            if hs300:
+                for row in hs300.get('series') or []:
+                    if row.get('date') and row.get('close'):
+                        bench_map[row['date']] = float(row['close'])
+        except Exception:
+            bench_map = {}
+
+    bench_base = None
+    for n in nav_history:
+        if n['date'] in bench_map:
+            bench_base = bench_map[n['date']]
+            break
+
+    data_gaps = []
+    if screening_mode == 'rolling_rescreen':
+        fund_fields = [c.get('field') for c in conditions if c.get('field') in ('pe', 'pb', 'roe', 'ocf_4q')]
+        if fund_fields:
+            data_gaps.append(
+                f"历史公告期财务序列（{', '.join(sorted(set(fund_fields)))}）本地暂缺：量价/动量/均线因子已严格按 <= 调仓日 重算，财务条件按现有截面近似，请知悉。"
+            )
+    elif screening_mode == 'fallback_simplified':
+        data_gaps.append("未传入策略条件或候选代码，已回退至简化 PE<50 基线。")
+
+    curve_points = []
+    last_bench = bench_base or 1.0
+    for n in nav_history[::max(1, len(nav_history)//24)]:
+        if n['date'] in bench_map:
+            last_bench = bench_map[n['date']]
+        bench_nav = round(last_bench / bench_base, 4) if bench_base else 1.0
+        curve_points.append({
+            'date': n['date'][:7],
+            'strategy': round(n['nav'] / initial_nav, 4),
+            'benchmark': bench_nav,
+        })
+
     result = {
         'config': {
             'startDate': start, 'endDate': end,
@@ -370,6 +413,8 @@ def run_backtest(args):
             'stampTaxRate': stamp_tax_rate, 'slippage': slippage,
             'screeningMode': screening_mode,
         },
+        'dataVersion': f"python-engine@v2 · {len(universe)}只全A · {screening_mode}",
+        'dataGaps': data_gaps,
         'metrics': {
             'totalReturn': round(total_return, 2),
             'annualReturn': round(annual_return, 2),
@@ -379,7 +424,7 @@ def run_backtest(args):
             'turnover': annual_turnover,
             'tradeDays': len(nav_history),
         },
-        'curve': [{'date': n['date'][:7], 'strategy': round(n['nav'] / initial_nav, 4), 'benchmark': 1.0} for n in nav_history[::max(1, len(nav_history)//24)]],
+        'curve': curve_points,
         'periods': rebalance_periods[:12],
         'navHistory': [{'date': n['date'], 'nav': round(n['nav'], 2)} for n in nav_history[::max(1, len(nav_history)//100)]],
         'createdAt': datetime.now().isoformat(),
