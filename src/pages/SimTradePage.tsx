@@ -452,9 +452,21 @@ function PaperPortfolioPanel({ universe }: { universe: UniverseStock[] }) {
                   </span>
                 </div>
               </div>
-              <Button size="sm" variant="ghost" onClick={() => handleDelete(pf.id)} className="text-gray-400 hover:text-rose-500">
+              <Button size="sm" variant="ghost" aria-label={`删除模拟组合 ${pf.name}`} onClick={() => handleDelete(pf.id)} className="text-gray-400 hover:text-rose-500">
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
+              {pf.positions.length > 0 && (
+                <details className="w-full text-xs text-gray-600">
+                  <summary className="cursor-pointer">持仓明细</summary>
+                  <ul className="mt-1 space-y-1">
+                    {pf.positions.map((position) => (
+                      <li key={position.id}>
+                        {position.name} <span className="font-mono">{position.code}</span> · {fmtNum(position.shares, 0)} 股
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           ))}
         </div>
