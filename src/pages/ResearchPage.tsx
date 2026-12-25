@@ -11,9 +11,11 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Download,
   FileSearch,
   FileText,
   Layers,
+  Printer,
   Search,
   Send,
   Shield,
@@ -49,6 +51,7 @@ import UploadDialog from '@/components/UploadDialog'
 import MarkdownRenderer from '@/components/MarkdownRenderer'
 import { AgentGraph, LazyLoader } from '@/components/LazyComponents'
 import { submitProposal } from '@/lib/teamStateStore'
+import { exportStockResearchReport } from '@/lib/reportExporter'
 
 // ═══════════════════════════════════════════════════════════════
 // 复用小组件
@@ -582,36 +585,68 @@ export default function ResearchPage() {
                     {report.overallScore >= 80 ? '强烈推荐' : report.overallScore >= 60 ? '推荐' : report.overallScore >= 40 ? '中性偏谨慎' : '回避'}
                   </Badge>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={submittedCode === report.stockCode}
-                  onClick={() => {
-                    const liveStock = (universeState.data ?? []).find((u) => u.code === report.stockCode)
-                    submitProposal({
-                      title: `${report.stockName}（${report.stockCode}）${report.framework.institution}深度研报`,
-                      kind: 'research',
-                      author: '研究员（本地）',
-                      summary: `综合评分 ${report.overallScore}/100，估值 PE ${report.valuation.peCurrent?.toFixed(1) ?? '亏损'}，识别 ${report.risks.filter((x) => x.level === '高').length} 项高风险与 ${report.catalysts.length} 项催化。`,
-                      stockCode: report.stockCode,
-                      stockName: report.stockName,
-                      evidenceCount: report.projectId ? getEvidence(report.projectId).length : report.dimensions.length,
-                      candidates: [
-                        {
-                          code: report.stockCode,
-                          name: report.stockName,
-                          benchmarkPrice: liveStock?.price ?? 0,
-                        },
-                      ],
-                    })
-                    setSubmittedCode(report.stockCode)
-                    toast.success(`已将「${report.stockName}」研报提交至管理视角看板`)
-                  }}
-                  className="h-7 border-amber-300 text-xs text-amber-700 hover:bg-amber-50"
-                >
-                  <Send className="mr-1 h-3 w-3" />
-                  {submittedCode === report.stockCode ? '已提交管理看板' : '提交投研提案'}
-                </Button>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      exportStockResearchReport(
+                        report,
+                        narrativeReport,
+                        report.projectId ? getEvidence(report.projectId).map((e) => `[${e.kind}] ${e.source}：${e.summary}`) : [],
+                        'md',
+                      )
+                    }
+                    className="h-7 px-2 text-xs text-gray-600 hover:border-amber-300 hover:text-amber-700"
+                  >
+                    <Download className="mr-1 h-3 w-3" />MD
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      exportStockResearchReport(
+                        report,
+                        narrativeReport,
+                        report.projectId ? getEvidence(report.projectId).map((e) => `[${e.kind}] ${e.source}：${e.summary}`) : [],
+                        'pdf',
+                      )
+                    }
+                    className="h-7 px-2 text-xs text-gray-600 hover:border-amber-300 hover:text-amber-700"
+                  >
+                    <Printer className="mr-1 h-3 w-3" />PDF
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={submittedCode === report.stockCode}
+                    onClick={() => {
+                      const liveStock = (universeState.data ?? []).find((u) => u.code === report.stockCode)
+                      submitProposal({
+                        title: `${report.stockName}（${report.stockCode}）${report.framework.institution}深度研报`,
+                        kind: 'research',
+                        author: '研究员（本地）',
+                        summary: `综合评分 ${report.overallScore}/100，估值 PE ${report.valuation.peCurrent?.toFixed(1) ?? '亏损'}，识别 ${report.risks.filter((x) => x.level === '高').length} 项高风险与 ${report.catalysts.length} 项催化。`,
+                        stockCode: report.stockCode,
+                        stockName: report.stockName,
+                        evidenceCount: report.projectId ? getEvidence(report.projectId).length : report.dimensions.length,
+                        candidates: [
+                          {
+                            code: report.stockCode,
+                            name: report.stockName,
+                            benchmarkPrice: liveStock?.price ?? 0,
+                          },
+                        ],
+                      })
+                      setSubmittedCode(report.stockCode)
+                      toast.success(`已将「${report.stockName}」研报提交至管理视角看板`)
+                    }}
+                    className="h-7 border-amber-300 text-xs text-amber-700 hover:bg-amber-50"
+                  >
+                    <Send className="mr-1 h-3 w-3" />
+                    {submittedCode === report.stockCode ? '已提交管理看板' : '提交投研提案'}
+                  </Button>
+                </div>
               </div>
             </div>
           </div>

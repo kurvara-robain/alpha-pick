@@ -3,7 +3,7 @@
 AlphaMind 事件驱动回测引擎
 逐日模拟：选股 → T+1 开盘成交 → 持仓跟踪 → 净值计算
 """
-import json, sys, os, argparse, random
+import bisect, json, math, sys, os, argparse, random
 import runtime_compat  # noqa: F401  # normalize Windows stdio to UTF-8
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -129,8 +129,68 @@ def match_condition(s, c):
     return True
 
 
-def filter_stocks(universe, explicit_codes, conditions, date_str):
-    """按用户传入的候选代码或策略条件筛选股票，不再忽略用户配置。"""
+def compute_pit_price_features(kl, date_str):
+    """严格仅使用 <= date_str 的历史日K计算当期量价因子（零前视偏差）。"""
+    dates = kl.get('dates') or []
+    closes = kl.get('closes') or []
+    idx = bisect.bisect_right(dates, date_str) - 1
+    if idx < 20 or idx >= len(closes):
+        return None
+    c_now = closes[idx]
+    if not c_now or c_now <= 0:
+        return None
+    c_20 = closes[idx - 20]
+    mom20 = ((c_now / c_20) - 1) * 100 if c_20 and c_20 > 0 else 0.0
+    c_60 = closes[idx - 60] if idx >= 60 else closes[0]
+    mom60 = ((c_now / c_60) - 1) * 100 if c_60 and c_60 > 0 else mom20
+    win20 = closes[idx - 19 : idx + 1]
+    ma20 = sum(win20) / len(win20)
+    above_ma20 = c_now > ma20
+    rets = []
+    for k in range(idx - 19, idx + 1):
+        if k > 0 and closes[k - 1] > 0:
+            rets.append(closes[k] / closes[k - 1] - 1)
+    mean_r = sum(rets) / len(rets) if rets else 0.0
+    var_r = sum((r - mean_r) ** 2 for r in rets) / max(len(rets), 1)
+    vol20 = math.sqrt(var_r) * math.sqrt(252) * 100
+    return {
+        'close': c_now,
+        'mom20': mom20,
+        'mom60': mom60,
+        'aboveMa20': above_ma20,
+        'vol20': vol20,
+    }
+
+
+def filter_stocks(universe, explicit_codes, conditions, date_str, klines=None, mode='auto'):
+    """按用户传入的模式、候选代码或策略条件筛选股票，支持历史逐期重筛。"""
+    if mode == 'rolling_rescreen' and klines is not None:
+        has_mom_rank = any(c.get('field') == 'mom_rank' for c in (conditions or []))
+        non_rank_conds = [c for c in (conditions or []) if c.get('field') != 'mom_rank']
+        scored = []
+        for s in universe:
+            if 'ST' in str(s.get('name', '')):
+                continue
+            kl = klines.get(s['code'])
+            if not kl:
+                continue
+            feats = compute_pit_price_features(kl, date_str)
+            if feats is None:
+                continue
+            pit_stock = {
+                **s,
+                'mom20': feats['mom20'],
+                'mom60': feats['mom60'],
+                'aboveMa20': feats['aboveMa20'],
+                'vol20': feats['vol20'],
+            }
+            if non_rank_conds and not all(match_condition(pit_stock, c) for c in non_rank_conds):
+                continue
+            score = feats['mom20'] if has_mom_rank else (feats['mom20'] - 0.15 * feats['vol20'])
+            scored.append((score, pit_stock))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        return [x[1] for x in scored], 'rolling_rescreen'
+
     if explicit_codes:
         by_code = {s['code']: s for s in universe}
         matched = [by_code[c] for c in explicit_codes if c in by_code]
@@ -186,7 +246,10 @@ def run_backtest(args):
     positions = {}  # {code: shares}
     nav_history = []
     rebalance_periods = []
-    screening_mode = 'fallback_simplified'
+    rebalance_navs = []
+    prev_pool_codes = set()
+    turnover_sum = 0.0
+    screening_mode = args.mode if args.mode != 'auto' else 'fallback_simplified'
     prev_date = None
     
     log_progress(45, "开始逐日回测…")
@@ -211,9 +274,17 @@ def run_backtest(args):
             prev_date = date_str
             continue
         
-        # 选股（按用户传入的候选代码或策略条件执行）
-        matched_pool, screening_mode = filter_stocks(universe, explicit_codes, conditions, date_str)
+        # 选股（按用户传入的模式、候选代码或策略条件执行）
+        matched_pool, screening_mode = filter_stocks(
+            universe, explicit_codes, conditions, date_str, klines=klines, mode=args.mode
+        )
         pool = matched_pool[:top_n]
+        cur_codes = {s['code'] for s in pool}
+        if prev_pool_codes and cur_codes:
+            overlap = len(prev_pool_codes & cur_codes)
+            turnover_sum += 1.0 - (overlap / max(len(cur_codes), 1))
+        prev_pool_codes = cur_codes
+        rebalance_navs.append(total_value)
         rebalance_periods.append({
             'period': f'{date_str[:7]} 第{len(rebalance_periods) + 1}期',
             'picks': [s['name'] for s in pool[:8]],
@@ -281,6 +352,16 @@ def run_backtest(args):
     std_ret = (sum((r - mean_ret) ** 2 for r in daily_rets) / len(daily_rets)) ** 0.5 if daily_rets else 0
     sharpe = (mean_ret / std_ret * (252 ** 0.5)) if std_ret > 0 else 0
     
+    period_wins = 0
+    period_total = 0
+    for idx_r in range(1, len(rebalance_navs)):
+        if rebalance_navs[idx_r - 1] > 0:
+            period_total += 1
+            if rebalance_navs[idx_r] > rebalance_navs[idx_r - 1]:
+                period_wins += 1
+    win_rate = round((period_wins / period_total) * 100, 1) if period_total > 0 else 50.0
+    annual_turnover = round((turnover_sum / max(years, 0.1)) * 100)
+
     result = {
         'config': {
             'startDate': start, 'endDate': end,
@@ -294,8 +375,8 @@ def run_backtest(args):
             'annualReturn': round(annual_return, 2),
             'maxDrawdown': round(max_dd, 2),
             'sharpe': round(sharpe, 2),
-            'winRate': 50.0,
-            'turnover': 0,
+            'winRate': win_rate,
+            'turnover': annual_turnover,
             'tradeDays': len(nav_history),
         },
         'curve': [{'date': n['date'][:7], 'strategy': round(n['nav'] / initial_nav, 4), 'benchmark': 1.0} for n in nav_history[::max(1, len(nav_history)//24)]],
@@ -318,6 +399,7 @@ if __name__ == '__main__':
     parser.add_argument('--factor-ids', default='')
     parser.add_argument('--codes', default='')
     parser.add_argument('--conditions-json', default='')
+    parser.add_argument('--mode', default='auto')
     parser.add_argument('--start', default='2024-01-01')
     parser.add_argument('--end', default='2026-01-01')
     parser.add_argument('--rebalance', default='monthly')

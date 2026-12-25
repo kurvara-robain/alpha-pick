@@ -22,6 +22,7 @@ export async function submitBacktest(params: {
   factorIds: string[]
   codes?: string[]
   conditions?: unknown[]
+  mode?: 'auto' | 'rolling_rescreen'
   startDate: string
   endDate: string
   rebalance: string

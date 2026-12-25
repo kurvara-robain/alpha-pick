@@ -360,6 +360,7 @@ async function handleTaskRequest(
           const factorIds = (params.factorIds as string[] ?? []).join(',')
           const codes = (params.codes as string[] ?? []).join(',')
           const conditionsJson = Array.isArray(params.conditions) ? JSON.stringify(params.conditions) : ''
+          const mode = (params.mode as string) ?? 'auto'
           const startDate = (params.startDate as string) ?? '2024-01-01'
           const endDate = (params.endDate as string) ?? '2026-01-01'
           const rebalance = (params.rebalance as string) ?? 'monthly'
@@ -370,6 +371,7 @@ async function handleTaskRequest(
             '--factor-ids', factorIds,
             '--codes', codes,
             '--conditions-json', conditionsJson,
+            '--mode', mode,
             '--start', startDate,
             '--end', endDate,
             '--rebalance', rebalance,

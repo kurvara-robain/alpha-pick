@@ -16,7 +16,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Eye, FlaskConical, History, Info, Loader2, Play, Save, Trash2 } from 'lucide-react'
+import { Download, Eye, FlaskConical, History, Info, Loader2, Play, Printer, RefreshCw, Save, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -48,6 +48,8 @@ import {
   strategyFromSnapshot,
 } from '@/lib/experimentRun'
 import { setActiveRunId } from '@/lib/teamStateStore'
+import { exportBacktestReport } from '@/lib/reportExporter'
+import RunComparePanel from '@/components/RunComparePanel'
 import type { BacktestConfig, BacktestResult, BacktestRunRecord, ExperimentRun, RebalanceFreq } from '@/lib/types'
 
 const TOOLTIP_STYLE = {
@@ -89,11 +91,11 @@ function ResultView({ result }: { result: BacktestResult }) {
   ]
   return (
     <div className="space-y-4">
-      {/* 可信度标记 */}
-      <div className="flex items-center gap-2">
+      {/* 可信度标记 + 一键导出汇报 */}
+      <div className="flex flex-wrap items-center gap-2">
         {result.credibility === 'research' ? (
           <Badge variant="outline" className="border-blue-400 bg-blue-50 text-blue-700 gap-1">
-            <span className="text-[10px]">🔬</span> 交易仿真回测（含 T+1/滑点/费用）
+            <span className="text-[10px]">🔬</span> 交易仿真 / 逐期重筛回测（含 T+1/滑点/费用）
           </Badge>
         ) : (
           <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-700 gap-1">
@@ -103,6 +105,24 @@ function ResultView({ result }: { result: BacktestResult }) {
         {result.dataVersion && (
           <span className="text-[10px] text-gray-400">数据版本: {result.dataVersion}</span>
         )}
+        <div className="ml-auto flex items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => exportBacktestReport(result, 'md')}
+            className="h-7 px-2 text-xs text-gray-600 hover:border-amber-300 hover:text-amber-700"
+          >
+            <Download className="mr-1 size-3" />导出 MD
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => exportBacktestReport(result, 'pdf')}
+            className="h-7 px-2 text-xs text-gray-600 hover:border-amber-300 hover:text-amber-700"
+          >
+            <Printer className="mr-1 size-3" />打印 / PDF
+          </Button>
+        </div>
       </div>
 
       {/* 口径说明 */}
@@ -534,6 +554,9 @@ function RunBacktest({ runId }: { runId: string }) {
           Run 已完成回测，但结果记录未归档（历史记录可能已被删除）。
         </div>
       )}
+
+      {/* 实验版本并排对比（对照实验面板） */}
+      <RunComparePanel currentRunId={runId} />
     </div>
   )
 }
@@ -601,24 +624,25 @@ function LegacyBacktest() {
     }
   }
 
-  const handleResearchRun = async () => {
+  const handleResearchRun = async (mode: 'auto' | 'rolling_rescreen' = 'auto') => {
     setResearchRunning(true)
     setResearchProgress(0)
-    setResearchStatus('正在按所选策略筛出候选池…')
+    setResearchStatus(mode === 'rolling_rescreen' ? '正在提交历史逐期重筛任务…' : '正在按所选策略筛出候选池…')
     try {
       const selectedStrats = db.strategies.filter((s) => strategyIds.includes(s.id) && s.enabled)
       const conditions = selectedStrats.flatMap((s) => s.conditions)
-      const screened = await runScreening(strategyIds, factorIds)
+      const screened = mode === 'rolling_rescreen' ? [] : await runScreening(strategyIds, factorIds)
       const codes = screened.slice(0, 25).map((x) => x.code)
-      if (codes.length === 0 && conditions.length === 0) {
+      if (mode !== 'rolling_rescreen' && codes.length === 0 && conditions.length === 0) {
         throw new Error('当前所选策略与因子未筛出股票，无法提交交易仿真回测')
       }
-      setResearchStatus('提交到 Python 交易仿真引擎…')
+      setResearchStatus(mode === 'rolling_rescreen' ? 'Python 引擎按历史各调仓日重算因子中…' : '提交到 Python 交易仿真引擎…')
       const { taskId } = await submitBacktest({
         strategyIds,
         factorIds,
         codes,
         conditions,
+        mode,
         startDate,
         endDate,
         rebalance,
@@ -789,7 +813,16 @@ function LegacyBacktest() {
             {running ? '历史回放计算中…' : '固定组合历史回放'}
           </Button>
           <Button
-            onClick={handleResearchRun}
+            onClick={() => handleResearchRun('rolling_rescreen')}
+            disabled={researchRunning || (strategyIds.length === 0 && factorIds.length === 0)}
+            className="bg-violet-600 text-white hover:bg-violet-700"
+            title="每个调仓日严格仅使用当日及之前历史K线重新计算动量/均线/波动因子并重筛"
+          >
+            {researchRunning ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+            {researchRunning ? `${researchStatus} ${researchProgress}%` : '🔄 策略历史逐期重筛'}
+          </Button>
+          <Button
+            onClick={() => handleResearchRun('auto')}
             disabled={researchRunning || (strategyIds.length === 0 && factorIds.length === 0)}
             className="bg-blue-600 text-white hover:bg-blue-700"
             title="提交到 Python 后端按所选策略条件与候选池执行交易仿真回测（含 T+1/滑点/费用）"
@@ -908,6 +941,9 @@ function LegacyBacktest() {
           </div>
         )}
       </div>
+
+      {/* 实验版本并排对比（对照实验面板） */}
+      <RunComparePanel />
     </div>
   )
 }

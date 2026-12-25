@@ -6,7 +6,9 @@ import {
   Briefcase,
   CheckCircle2,
   ClipboardCheck,
+  Download,
   Gauge,
+  Printer,
   RotateCcw,
   ShieldAlert,
   Sparkles,
@@ -36,6 +38,7 @@ import {
   type ProposalStatus,
   type ResearchProposal,
 } from '@/lib/teamStateStore'
+import { exportManagerBriefing } from '@/lib/reportExporter'
 
 type LedgerTab = 'all' | 'live' | 'sim'
 
@@ -272,7 +275,59 @@ export default function ManagerCockpit({
             宏观体制温度、实盘/模拟双账本盈亏与风控红灯、团队投研提案审批一览
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportManagerBriefing(
+                {
+                  regimeLabel: macroRegime.label,
+                  regimeAdvice: macroRegime.advice,
+                  upRatio: macroRegime.upRatio,
+                  turnoverYi: macroRegime.turnover,
+                  totalEquity: ledger.all.total,
+                  totalPnl: ledger.all.pnl,
+                  totalPnlPct: ledger.all.pnlPct,
+                  liveCount: ledger.live.count,
+                  simPortfolioCount: ledger.sim.portfolioCount,
+                  riskAlerts: ledger.riskAlerts.map((a) => a.text),
+                  proposals: team.proposals,
+                },
+                'md',
+              )
+            }
+            className="h-8 text-xs text-gray-600 hover:border-amber-300 hover:text-amber-700"
+          >
+            <Download className="mr-1 h-3.5 w-3.5" />
+            导出简报 MD
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportManagerBriefing(
+                {
+                  regimeLabel: macroRegime.label,
+                  regimeAdvice: macroRegime.advice,
+                  upRatio: macroRegime.upRatio,
+                  turnoverYi: macroRegime.turnover,
+                  totalEquity: ledger.all.total,
+                  totalPnl: ledger.all.pnl,
+                  totalPnlPct: ledger.all.pnlPct,
+                  liveCount: ledger.live.count,
+                  simPortfolioCount: ledger.sim.portfolioCount,
+                  riskAlerts: ledger.riskAlerts.map((a) => a.text),
+                  proposals: team.proposals,
+                },
+                'pdf',
+              )
+            }
+            className="h-8 text-xs text-gray-600 hover:border-amber-300 hover:text-amber-700"
+          >
+            <Printer className="mr-1 h-3.5 w-3.5" />
+            打印 / PDF
+          </Button>
           {!hasDemo ? (
             <Button
               size="sm"
