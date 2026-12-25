@@ -568,10 +568,10 @@ export default function HoldingsPage() {  const db = useDB()
   return (
     <div className="space-y-5">
       {/* 免责声明横幅 */}
-      <Alert className="border-amber-500/40 bg-amber-500/10">
-        <AlertTriangle className="h-4 w-4 text-amber-400" />
-        <AlertTitle className="text-amber-300">免责声明</AlertTitle>
-        <AlertDescription className="text-amber-200/80">
+      <Alert className="border-amber-300 bg-amber-50">
+        <AlertTriangle className="h-4 w-4 text-amber-600" />
+        <AlertTitle className="text-amber-900">免责声明</AlertTitle>
+        <AlertDescription className="text-amber-800">
           本页建议属于技术分析辅助判断，非量化系统信号，最终决策由您自行做出。
         </AlertDescription>
       </Alert>

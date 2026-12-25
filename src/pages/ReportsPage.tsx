@@ -1,5 +1,5 @@
 // P8 研究报告：每日自动生成的晨报/复盘报告（生成、展示、历史存档）
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   AlertTriangle,
   ArrowDownLeft,
@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button'
 import { getDB, subscribeDB, updateDB } from '@/lib/store'
 import { generateReport } from '@/lib/api'
 import type { DailyReport } from '@/lib/types'
-import { getPitContext, getActiveSnapshot } from '@/lib/dataSnapshotStore'
+import { getPitContext, getActiveSnapshot, subscribePit } from '@/lib/dataSnapshotStore'
 import { listProjects } from '@/lib/researchProjectStore'
 
 function useDB() {
@@ -162,11 +162,11 @@ function ReportView({ report }: { report: DailyReport }) {
 
         {/* 风险提示 */}
         <Section icon={<AlertTriangle className="h-4 w-4" />} title="五、风险提示" tone="danger">
-          <div className="rounded-lg border border-rose-500/25 bg-rose-500/5 p-3.5">
+          <div className="rounded-lg border border-rose-200 bg-rose-50 p-3.5">
             <ul className="space-y-1.5">
               {report.risks.map((r, i) => (
-                <li key={i} className="flex gap-2 text-sm leading-relaxed text-rose-200/90">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+                <li key={i} className="flex gap-2 text-sm leading-relaxed text-rose-800">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
                   {r}
                 </li>
               ))}
@@ -188,14 +188,19 @@ export default function ReportsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
-
-  const todayReport = sorted.find((r) => r.date === today)
-  const current =
-    (selectedId ? sorted.find((r) => r.id === selectedId) : undefined) ?? sorted[0] ?? null
+  const [pitTick, setPitTick] = useState(0)
+  useEffect(() => subscribePit(() => setPitTick((t) => t + 1)), [])
+  void pitTick
 
   // 规则20：报告绑定全局 PIT 基准 / 数据快照 / 研究项目
   const pit = getPitContext()
   const snap = getActiveSnapshot()
+  const targetDate = pit.active && pit.asOfDate ? pit.asOfDate : today
+
+  const targetReport = sorted.find((r) => r.date === targetDate)
+  const current =
+    (selectedId ? sorted.find((r) => r.id === selectedId) : undefined) ?? sorted[0] ?? null
+
   const linkedProjects = listProjects().filter(
     (p) =>
       (pit.asOfDate && p.asOfDate === pit.asOfDate) ||
@@ -204,14 +209,14 @@ export default function ReportsPage() {
 
   const onGenerate = async () => {
     setNotice('')
-    if (todayReport) {
-      setSelectedId(todayReport.id)
-      setNotice(`今日（${today}）研报已生成，已为您切换到该报告。`)
+    if (targetReport) {
+      setSelectedId(targetReport.id)
+      setNotice(`${pit.active ? `PIT 基准日（${targetDate}）` : `今日（${targetDate}）`}研报已生成，已为您切换到该报告。`)
       return
     }
     setLoading(true)
     try {
-      const report = await generateReport(today)
+      const report = await generateReport(targetDate, pit)
       updateDB((d) => {
         d.reports.push(report)
       })
@@ -246,7 +251,15 @@ export default function ReportsPage() {
           ) : (
             <Sparkles className="mr-1.5 h-4 w-4" />
           )}
-          {loading ? '汇总各模块数据中…' : todayReport ? '查看今日研报' : '生成今日研报'}
+          {loading
+            ? '汇总各模块数据中…'
+            : targetReport
+              ? pit.active
+                ? `查看 ${targetDate} PIT 研报`
+                : '查看今日研报'
+              : pit.active
+                ? `生成 ${targetDate} PIT 研报`
+                : '生成今日研报'}
         </Button>
       </div>
       {/* 数据基准与绑定（规则20） */}

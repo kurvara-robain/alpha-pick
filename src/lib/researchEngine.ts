@@ -13,13 +13,10 @@ import type {
   PeerItem,
 } from './researchTypes'
 
-/** 计算全市场截面百分位（0-100，值越小 = 排名越靠前） */
-function percentile(values: number[], v: number, asc: boolean): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  const rank = asc
-    ? sorted.filter((x) => x <= v).length
-    : sorted.filter((x) => x >= v).length
-  return (rank / sorted.length) * 100
+/** 计算全市场经验分布百分位（0-100，值越大 = 在全市场中数值越高） */
+function percentile(values: number[], v: number): number {
+  const rank = values.filter((x) => x <= v).length
+  return (rank / values.length) * 100
 }
 
 /** 指标打分（0-100，100=最优） */
@@ -39,18 +36,22 @@ function scoreIndicator(
 
   if (allValues.length < 10) return { value: v, score: 50, percentile: 50 }
 
-  const pct = percentile(allValues, v, indicator.direction === -1)
-  
-  // 百分位转 0-100 分：direction=1（值大分高），direction=-1（值小分高）
-  const score = indicator.direction === 1 ? pct : 100 - pct
+  const rawPct = percentile(allValues, v)
 
-  return { value: v, score: Math.round(Math.max(0, Math.min(100, score))), percentile: Math.round(pct) }
+  // 百分位转 0-100 分：direction=1（值大分高），direction=-1（值小分高）
+  const score = indicator.direction === 1 ? rawPct : 100 - rawPct
+
+  return {
+    value: v,
+    score: Math.round(Math.max(0, Math.min(100, score))),
+    percentile: Math.round(Math.max(0, Math.min(100, score))),
+  }
 }
 
-/** 生成单项指标解读 */
-function interpret(field: string, value: number | null, percentile: number, direction: number): string {
+/** 生成单项指标解读（score 越高代表该指标越优） */
+function interpret(field: string, value: number | null, score: number, direction: number): string {
   if (value === null) return '数据缺失'
-  const rank = percentile >= 80 ? '前20%' : percentile >= 60 ? '前40%' : percentile >= 40 ? '中等' : percentile >= 20 ? '后40%' : '后20%'
+  const rank = score >= 80 ? '前20%' : score >= 60 ? '前40%' : score >= 40 ? '中等' : score >= 20 ? '后40%' : '后20%'
   const dir = direction === 1 ? '高' : '低'
   const labels: Record<string, string> = {
     roe: 'ROE', pe: 'PE(TTM)', pb: 'PB', mktCap: '市值',
@@ -61,7 +62,7 @@ function interpret(field: string, value: number | null, percentile: number, dire
     bias60: '60日乖离', vr2060: '量能比',
   }
   const name = labels[field] ?? field
-  return `全市场${rank}，${name}${dir}于${percentile}%同类`
+  return `全市场${rank}，${name}${dir}于${score}%同类`
 }
 
 /** 生成风险清单 */
@@ -75,11 +76,20 @@ function assessRisks(stock: UniverseStock, dimensions: DimensionResult[]): RiskI
     risks.push({ category: '估值风险', level: '中', description: `PE(TTM) ${stock.pe}倍，需关注估值消化` })
   }
 
-  // 流动性风险
-  if (stock.turnover < 0.5) {
-    risks.push({ category: '流动性风险', level: '高', description: `换手率仅${stock.turnover}%，流动性不足` })
-  } else if (stock.turnover < 1) {
-    risks.push({ category: '流动性风险', level: '中', description: `换手率${stock.turnover}%，交投偏清淡` })
+  // 流动性风险（结合换手率与估算日成交额，避免大盘蓝筹因低换手率被误判）
+  const estAmountYi = (stock.mktCap ?? 0) * ((stock.turnover ?? 0) / 100)
+  if (stock.turnover < 0.5 && estAmountYi < 1) {
+    risks.push({
+      category: '流动性风险',
+      level: '高',
+      description: `换手率仅${stock.turnover}%且估算日成交额约${estAmountYi.toFixed(2)}亿元，流动性不足`,
+    })
+  } else if (stock.turnover < 1 && estAmountYi < 3) {
+    risks.push({
+      category: '流动性风险',
+      level: '中',
+      description: `换手率${stock.turnover}%、估算日成交额约${estAmountYi.toFixed(2)}亿元，交投偏清淡`,
+    })
   }
 
   // 动量风险

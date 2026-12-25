@@ -259,7 +259,7 @@ export default function MarketPage() {
         </div>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <ComposedChart data={chartData} margin={{ top: 14, right: 8, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="indexArea" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={chartColor} stopOpacity={0.35} />
@@ -273,12 +273,14 @@ export default function MarketPage() {
                 tickLine={false}
                 axisLine={{ stroke: '#1e293b' }}
                 minTickGap={40}
-                tickFormatter={(d: string) => (period === 'month' ? d.slice(0, 7) : d.slice(5))}
+                tickFormatter={(d: string) =>
+                  period === 'month' ? d.slice(0, 7) : period === 'week' ? d.slice(2) : d.slice(5)
+                }
               />
               <YAxis
                 yAxisId="price"
                 orientation="right"
-                domain={[(min: number) => min * 0.995, (max: number) => max * 1.005]}
+                domain={[(min: number) => min * 0.99, (max: number) => max * 1.02]}
                 tick={{ fill: '#64748b', fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
@@ -355,8 +357,8 @@ export default function MarketPage() {
                   >
                     {fmtPct(row.avgPct)}
                   </span>
-                  <span className="hidden w-32 shrink-0 truncate text-right text-xs text-gray-400 sm:block">
-                    领涨 <span className="text-gray-700">{row.leaderName}</span>{' '}
+                  <span className="hidden w-44 shrink-0 whitespace-nowrap text-right text-xs text-gray-400 sm:block">
+                    领涨 <span className="inline-block max-w-[5.5rem] truncate align-bottom text-gray-700">{row.leaderName}</span>{' '}
                     <span className={`font-mono tabular-nums ${pctColor(row.leaderPct)}`}>
                       {fmtPct(row.leaderPct)}
                     </span>

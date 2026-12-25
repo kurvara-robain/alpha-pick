@@ -200,7 +200,7 @@ export default function MyStocksPage() {
       <div className="flex h-96 flex-col items-center justify-center">
         <BarChart3 size={40} className="text-gray-300 mb-4" />
         <p className="text-sm text-gray-500 mb-1">还没有自选股和持仓</p>
-        <p className="text-xs text-gray-400 mb-4">在左侧添加自选观察，右侧添加实际持仓</p>
+        <p className="text-xs text-gray-400 mb-4">搜索添加第一只自选股，即可展开自选观察与持仓管理视图</p>
         <SmartInput onAdd={refresh} placeholder="搜索添加自选股…" loaded={loaded} />
       </div>
     )

@@ -25,6 +25,7 @@ import type {
   Strategy,
   StrategyCondition,
   WatchItem,
+  PitContext,
 } from './types'
 
 const delay = (ms = 400) => new Promise((r) => setTimeout(r, ms))
@@ -530,14 +531,14 @@ async function runBacktestWithPool(config: BacktestConfig, pool: WatchItem[]): P
     benchNav.push((benchMap.get(d) ?? benchMap.get(days[i - 1]) ?? bench0) / bench0)
 
     if (isRebalance(i) && i > 0 && navValue > 0) {
-      // 单边换手率：Σ |漂移后权重 − 目标等权|
+      // 单边换手率：0.5 × Σ |漂移后权重 − 目标等权|
       let t = 0
       active = lastPx.filter((p) => p > 0).length
       for (let j = 0; j < n; j++) {
         if (lastPx[j] <= 0) continue
         t += Math.abs((shares[j] * lastPx[j]) / navValue - 1 / active)
       }
-      turnoverSum += t
+      turnoverSum += t * 0.5
       rebalanceIdx.push(i)
       for (let j = 0; j < n; j++) {
         shares[j] = lastPx[j] > 0 ? navValue / active / lastPx[j] : 0
@@ -734,11 +735,97 @@ export async function analyzeChan(code: string): Promise<ChanAnalysis | null> {
   }
 }
 
-// ── 每日研报（汇总前七页的每日快照）───────────────────────────
+// ── 每日研报（汇总前七页的每日快照；支持 PIT 历史基准）─────────
 
-export async function generateReport(date: string): Promise<DailyReport> {
-  await delay(1200)
+interface PitResultPayload {
+  targetDate: string
+  totalStocks: number
+  snapshots: {
+    code: string
+    name: string
+    industry: string
+    close: number
+    mom5: number | null
+    mom20: number | null
+    pe: number | null
+  }[]
+}
+
+export async function generateReport(date: string, pit?: PitContext): Promise<DailyReport> {
+  await delay(600)
   const db = getDB()
+
+  // PIT 模式：优先读取对应基准日的 PIT 快照，绝不混用今日实时涨跌家数
+  if (pit?.active && pit.asOfDate) {
+    const pitDate = pit.asOfDate
+    let pitData: PitResultPayload | null = null
+    try {
+      const res = await fetch(`/api/pit/result?date=${encodeURIComponent(pitDate)}`)
+      if (res.ok) {
+        pitData = (await res.json()) as PitResultPayload
+      }
+    } catch {
+      pitData = null
+    }
+
+    const snaps = pitData?.snapshots ?? []
+    if (snaps.length > 0) {
+      const up20 = snaps.filter((s) => (s.mom20 ?? 0) > 0).length
+      const down20 = snaps.filter((s) => (s.mom20 ?? 0) < 0).length
+      const top = [...snaps]
+        .filter((s) => typeof s.mom20 === 'number')
+        .sort((a, b) => (b.mom20 ?? -Infinity) - (a.mom20 ?? -Infinity))
+        .slice(0, 5)
+      return {
+        id: uid(),
+        date: pitDate,
+        marketSummary: `【PIT 历史基准 ${pitDate}】截面覆盖全 A 可交易股票 ${(pitData?.totalStocks ?? snaps.length).toLocaleString('zh-CN')} 只（不含基准日之后数据）。近 20 日动量为正 ${up20.toLocaleString('zh-CN')} 家、为负 ${down20.toLocaleString('zh-CN')} 家。`,
+        signalChanges: {
+          added: top.slice(0, 2).map((s) => `${s.name}（PIT 20日动量 ${(s.mom20 ?? 0) >= 0 ? '+' : ''}${(s.mom20 ?? 0).toFixed(1)}%，收盘 ¥${s.close.toFixed(2)}）`),
+          removed: [`PIT 基准日 ${pitDate} 截面无实时剔除记录`],
+          note: `信号基于 ${pitDate} PIT 历史截面计算，未混用当前实时行情。`,
+        },
+        recommendations: top.map((s) => ({
+          code: s.code,
+          name: s.name,
+          logic: `PIT 截面（${pitDate}）20日动量 ${(s.mom20 ?? 0) >= 0 ? '+' : ''}${(s.mom20 ?? 0).toFixed(1)}%，收盘 ¥${s.close.toFixed(2)}${s.pe != null ? `，PE ${s.pe.toFixed(1)}` : ''}。`,
+        })),
+        holdingNotes:
+          db.holdings.length === 0
+            ? ['尚未录入持仓，可前往「持仓诊股」添加。']
+            : db.holdings.map((h) =>
+                h.diagnosis
+                  ? `${h.name}：${h.diagnosis.advice}（${h.diagnosis.reasons[0]}）`
+                  : `${h.name}：尚未诊断`,
+              ),
+        risks: [
+          `当前报告生成于 PIT 时间旅行模式（基准日 ${pitDate}），仅反映该历史截面状态。`,
+          '本系统评分与信号为演示模型输出，不构成投资建议。',
+        ],
+      }
+    }
+
+    return {
+      id: uid(),
+      date: pitDate,
+      marketSummary: `【PIT 历史基准 ${pitDate}】未读取到该日期的 PIT 截面文件，已避免混用今日实时行情。请先在「时间旅行」页重新生成 ${pitDate} 快照。`,
+      signalChanges: {
+        added: ['PIT 截面数据暂缺'],
+        removed: ['PIT 截面数据暂缺'],
+        note: `为防止前视偏差，未回退至当前实时行情。`,
+      },
+      recommendations: [],
+      holdingNotes:
+        db.holdings.length === 0
+          ? ['尚未录入持仓，可前往「持仓诊股」添加。']
+          : db.holdings.map((h) => `${h.name}：请退出 PIT 模式后查看实时持仓诊断`),
+      risks: [
+        `当前处于 PIT 模式（${pitDate}），本地截面数据缺失。`,
+        '本系统评分与信号为演示模型输出，不构成投资建议。',
+      ],
+    }
+  }
+
   const [indicesData, universe, meta] = await Promise.all([loadIndices(), loadUniverse(), loadMeta()])
   const idxText = indicesData.indices
     .map((i) => `${i.name} ${i.changePct >= 0 ? '涨' : '跌'} ${Math.abs(i.changePct)}%`)

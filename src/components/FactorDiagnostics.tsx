@@ -100,12 +100,12 @@ function FactorRanking({ factors }: { factors: FactorResultWithId[] }) {
       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900">
         <BarChart3 className="h-4 w-4 text-amber-500" />因子方向化 IC 排行
       </h3>
-      <div className="h-80">
+      <div className="h-[460px]">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={ranked.slice(0, 20)} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 80 }}>
+          <BarChart data={ranked.slice(0, 20)} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 16 }}>
             <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" horizontal={false} />
             <XAxis type="number" tick={{ fill: '#9ca3af', fontSize: 10 }} tickLine={false} />
-            <YAxis dataKey="name" type="category" tick={{ fill: '#374151', fontSize: 11 }} tickLine={false} width={100} />
+            <YAxis dataKey="name" type="category" interval={0} tick={{ fill: '#374151', fontSize: 11 }} tickLine={false} width={132} />
             <Tooltip
               contentStyle={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 12 }}
               formatter={(v: number) => v.toFixed(4)}

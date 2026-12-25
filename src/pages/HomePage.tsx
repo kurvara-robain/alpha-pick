@@ -125,7 +125,7 @@ export default function HomePage() {
       {/* 指数快照 */}
       <Card className="p-4">
         <h3 className="mb-3 text-sm font-semibold text-gray-900">市场快照</h3>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
           {indices.map((idx) => (
             <div key={idx.name} className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-center">
               <div className="text-[11px] font-medium text-gray-500">{idx.name.replace('指数', '')}</div>

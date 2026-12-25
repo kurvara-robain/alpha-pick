@@ -2,7 +2,7 @@
 // V1.5 DSL 可视化编辑器
 // 拖拽式条件构建 + 实时预览 + YAML 导出
 // ─────────────────────────────────────────────────────────────
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Code, Eye, EyeOff, Plus, Trash2, Wand2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -155,7 +155,7 @@ export default function DSLEditor({
     setFilters(filters.filter((_, i) => i !== index))
   }
 
-  const buildDSL = (): StrategyDSL | null => {
+  const computeDSL = (): { dsl: StrategyDSL | null; validationErrors: string[] } => {
     const signalList: SignalSpec[] = signals
       .split(/[,，\s]+/)
       .filter(Boolean)
@@ -175,14 +175,19 @@ export default function DSLEditor({
       meta: { source: 'manual', createdAt: new Date().toISOString(), version: 1 },
     }
 
-    const validationErrors = validateDSL(dsl)
-    setErrors(validationErrors.map((e) => `${e.path}: ${e.message}`))
-
-    return validationErrors.length === 0 ? dsl : null
+    const validationErrors = validateDSL(dsl).map((e) => `${e.path}: ${e.message}`)
+    return { dsl: validationErrors.length === 0 ? dsl : null, validationErrors }
   }
 
+  const previewResult = useMemo(() => {
+    if (!showPreview) return null
+    return computeDSL()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showPreview, name, filters, signals, topN, rebalance])
+
   const handleExport = () => {
-    const dsl = buildDSL()
+    const { dsl, validationErrors } = computeDSL()
+    setErrors(validationErrors)
     if (dsl) {
       const yaml = serializeDSL(dsl)
       navigator.clipboard.writeText(yaml).then(() => {
@@ -298,14 +303,13 @@ export default function DSLEditor({
       </div>
 
       {/* DSL 预览 */}
-      {showPreview && (() => {
-        const dsl = buildDSL()
-        return (
-          <pre className="mt-3 max-h-64 overflow-auto rounded border border-gray-200 bg-gray-50 p-3 text-xs font-mono text-gray-700">
-            {dsl ? serializeDSL(dsl) : 'DSL 校验未通过'}
-          </pre>
-        )
-      })()}
+      {showPreview && previewResult && (
+        <pre className="mt-3 max-h-64 overflow-auto rounded border border-gray-200 bg-gray-50 p-3 text-xs font-mono text-gray-700">
+          {previewResult.dsl
+            ? serializeDSL(previewResult.dsl)
+            : `DSL 校验未通过：\n${previewResult.validationErrors.join('\n')}`}
+        </pre>
+      )}
     </div>
   )
 }

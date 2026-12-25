@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { BrainCircuit } from 'lucide-react'
+import { BrainCircuit, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Toaster } from '@/components/ui/sonner'
+import { getPitContext, setActivePit, subscribePit } from '@/lib/dataSnapshotStore'
 
 interface NavGroup {
   label: string
@@ -56,6 +57,16 @@ export default function Layout() {
   const menuRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const menuItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({})
   const { pathname } = useLocation()
+  const [pitTick, setPitTick] = useState(0)
+
+  useEffect(() => subscribePit(() => setPitTick((t) => t + 1)), [])
+  void pitTick
+  const pit = getPitContext()
+
+  // SPA 路由切换自动回到顶部，避免保留上一页滚动偏移导致标题被顶栏遮挡
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   // 分页标题
   const pageTitle = useMemo(() => {
@@ -209,6 +220,36 @@ export default function Layout() {
           </div>
         </div>
       </header>
+
+      {/* 全局 PIT 时间旅行状态横幅 */}
+      {pit.active && (
+        <div className="border-b border-cyan-200 bg-cyan-50">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-cyan-900 sm:px-6">
+            <div className="flex items-center gap-2">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-cyan-600" />
+              <span className="font-medium">
+                当前处于 PIT 时间旅行模式 · 数据基准日{' '}
+                <span className="font-mono font-semibold">{pit.asOfDate}</span>
+              </span>
+              <span className="rounded border border-cyan-300 bg-white px-1.5 py-0.5 text-[10px] text-cyan-700">
+                {pit.pitCapable ? 'PIT 可用（无前视）' : '近似数据'}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Link to="/pit" className="text-cyan-700 hover:underline">
+                切换日期
+              </Link>
+              <button
+                type="button"
+                onClick={() => setActivePit(null, null)}
+                className="font-medium text-rose-600 hover:underline"
+              >
+                退出 PIT 模式
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main content */}
       <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6">

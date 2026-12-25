@@ -44,6 +44,7 @@ import {
   getEvidence,
 } from '@/lib/researchProjectStore'
 import UploadDialog from '@/components/UploadDialog'
+import MarkdownRenderer from '@/components/MarkdownRenderer'
 import { AgentGraph, LazyLoader } from '@/components/LazyComponents'
 
 // ═══════════════════════════════════════════════════════════════
@@ -597,9 +598,9 @@ export default function ResearchPage() {
 
           {/* 叙述性研报 */}
           {narrativeReport && (
-            <div className="rounded-lg border border-gray-200 bg-white p-4">
+            <div className="rounded-lg border border-gray-200 bg-white p-5">
               <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900"><FileText className="h-4 w-4 text-blue-500" />综合研报</h3>
-              <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-gray-700">{narrativeReport}</pre>
+              <MarkdownRenderer content={narrativeReport} />
             </div>
           )}
 

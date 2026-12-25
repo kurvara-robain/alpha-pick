@@ -104,10 +104,12 @@ function ResultView({ result }: { result: BacktestResult }) {
       </div>
 
       {/* 口径说明 */}
-      <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-200/90">
-        <Info className="mt-0.5 size-3.5 shrink-0 text-amber-400" />
+      <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+        <Info className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
         <span>
-          回测口径：回测在历史区间内逐期滚动执行选股规则，每期仅使用当期可得数据（防前视偏差演示口径，模拟数据）。
+          {result.credibility === 'research'
+            ? '回测口径（研究级）：基于历史逐期滚动选股与 T+1/涨跌停/交易费用约束的完整模拟。'
+            : '回测口径（快速模拟）：基于当前筛选出的固定候选池，按历史前复权日K逐期等权再平衡（换手率为等权漂移再平衡单边换手；严格逐期重筛请使用研究级回测）。'}
           区间 {result.config.startDate} ~ {result.config.endDate} ·{' '}
           {result.config.rebalance === 'weekly' ? '每周' : '每月'}调仓 · 初始资金{' '}
           {fmtNum(result.config.capital, 0)} 元
@@ -184,8 +186,12 @@ function ResultView({ result }: { result: BacktestResult }) {
       <div className="rounded-xl border border-gray-200 bg-white p-4">
         <div className="mb-3 flex items-center gap-2">
           <History className="size-4 text-amber-500" />
-          <span className="text-sm font-medium text-gray-800">历史各期选股池回放</span>
-          <span className="text-xs text-gray-400">每个调仓期实际选出的股票</span>
+          <span className="text-sm font-medium text-gray-800">
+            {result.credibility === 'research' ? '历史各期选股池回放' : '各调仓期持仓组合（等权再平衡）'}
+          </span>
+          <span className="text-xs text-gray-400">
+            {result.credibility === 'research' ? '每个调仓期实际选出的股票' : '快速模拟按固定候选池定期再平衡至等权'}
+          </span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {result.periods.map((p) => (

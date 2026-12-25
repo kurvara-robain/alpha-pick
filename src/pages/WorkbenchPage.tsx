@@ -468,10 +468,10 @@ function RunWorkbench({ runId }: { runId: string }) {
               </div>
             )}
           </section>
-
-          <LazyLoader><PortfolioRisk /></LazyLoader>
         </div>
       )}
+
+      {run && <LazyLoader><PortfolioRisk /></LazyLoader>}
     </div>
   )
 }
@@ -723,10 +723,10 @@ function LegacyWorkbench() {
           {/* 运行按钮 */}
           <div>
             {conflicts.length > 0 && (
-              <Alert className="mb-3 border-amber-500/40 bg-amber-500/10">
-                <AlertTriangle className="h-4 w-4 text-amber-400" />
-                <AlertTitle className="text-amber-300">搭配提醒</AlertTitle>
-                <AlertDescription className="text-amber-200/80">
+              <Alert className="mb-3 border-amber-300 bg-amber-50">
+                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <AlertTitle className="text-amber-900">搭配提醒</AlertTitle>
+                <AlertDescription className="text-amber-800">
                   <ul className="flex flex-col gap-1.5">
                     {conflicts.map((m, i) => (
                       <li key={i}>{m}</li>
@@ -789,7 +789,7 @@ function LegacyWorkbench() {
             <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-gray-200 bg-white/40 p-16 text-center">
               <Play className="size-8 text-gray-300" />
               <p className="text-sm text-gray-400">
-                选择左侧的策略与因子，点击「生成备选清单」运行筛选引擎。
+                选择策略与因子，点击「生成备选清单」运行筛选引擎。
               </p>
             </div>
           )}

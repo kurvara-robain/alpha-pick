@@ -12,6 +12,18 @@ export interface SnapshotStoreV1 {
 }
 
 const KEY = 'alphamind_datasnapshot_v1'
+const pitListeners = new Set<() => void>()
+
+function notifyPitListeners(): void {
+  for (const fn of pitListeners) fn()
+}
+
+export function subscribePit(listener: () => void): () => void {
+  pitListeners.add(listener)
+  return () => {
+    pitListeners.delete(listener)
+  }
+}
 
 const DEFAULT_PIT: PitContext = {
   active: false,
@@ -35,6 +47,7 @@ function getDB(): SnapshotStoreV1 {
 
 function saveDB(db: SnapshotStoreV1): void {
   localStorage.setItem(KEY, JSON.stringify(db))
+  notifyPitListeners()
 }
 
 /**

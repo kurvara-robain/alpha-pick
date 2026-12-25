@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // P3 因子实验室 v3 — 紧凑摘要卡片 + 详情抽屉 + 双视图
 // ─────────────────────────────────────────────────────────────
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   Check,
@@ -112,6 +112,15 @@ function DetailDrawer({
   onClose: () => void
   onToggle: () => void
 }) {
+  useEffect(() => {
+    if (!factor) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [factor, onClose])
+
   if (!factor) return null
 
   const evalData = research?.results?.[factor.id.replace('f-jq-', '').replace('f-self-', '')]
@@ -333,36 +342,38 @@ export default function FactorsPage() {
         onRemove={(id) => toggle(id)}
       />
 
-      {/* 工具栏 */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
-          <Input
-            className="pl-8 h-8 text-xs"
-            placeholder="搜索因子名、ID、来源…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      {/* 工具栏（仅因子库标签页显示） */}
+      {activeTab === 'library' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+            <Input
+              className="pl-8 h-8 text-xs"
+              placeholder="搜索因子名、ID、来源…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-1.5 ml-auto">
+            <Button
+              variant={viewMode === 'cards' ? 'outline' : 'ghost'}
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={() => setViewMode('cards')}
+            >
+              <LayoutGrid className="h-3 w-3" />卡片
+            </Button>
+            <Button
+              variant={viewMode === 'table' ? 'outline' : 'ghost'}
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={() => setViewMode('table')}
+            >
+              <List className="h-3 w-3" />表格
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5 ml-auto">
-          <Button
-            variant={viewMode === 'cards' ? 'outline' : 'ghost'}
-            size="sm"
-            className="h-7 text-xs gap-1"
-            onClick={() => setViewMode('cards')}
-          >
-            <LayoutGrid className="h-3 w-3" />卡片
-          </Button>
-          <Button
-            variant={viewMode === 'table' ? 'outline' : 'ghost'}
-            size="sm"
-            className="h-7 text-xs gap-1"
-            onClick={() => setViewMode('table')}
-          >
-            <List className="h-3 w-3" />表格
-          </Button>
-        </div>
-      </div>
+      )}
 
       {/* 标签页 */}
       <div className="flex items-center gap-0.5 border-b border-gray-200 pb-0">
