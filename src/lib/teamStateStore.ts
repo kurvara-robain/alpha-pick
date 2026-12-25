@@ -41,6 +41,20 @@ export interface ResearchProposal {
   isDemo?: boolean
 }
 
+/** 个股提案以结构化证券代码为准，纠正历史记录里串入的候选标的。 */
+export function normalizeResearchProposal(proposal: ResearchProposal): ResearchProposal {
+  if (proposal.kind !== 'research' || !proposal.stockCode || !proposal.stockName) return proposal
+  const matched = proposal.candidates.find((candidate) => candidate.code === proposal.stockCode)
+  return {
+    ...proposal,
+    candidates: [{
+      code: proposal.stockCode,
+      name: proposal.stockName,
+      benchmarkPrice: matched?.benchmarkPrice ?? 0,
+    }],
+  }
+}
+
 export interface RegistryEntry {
   status: 'lab' | 'published'
   version: string
@@ -99,7 +113,7 @@ function readLocal(): TeamState {
         role: savedRole ?? parsed.role ?? 'researcher',
         activeRunId: savedRunId,
         revision: typeof parsed.revision === 'number' ? parsed.revision : 0,
-        proposals: Array.isArray(parsed.proposals) ? parsed.proposals : [],
+        proposals: Array.isArray(parsed.proposals) ? parsed.proposals.map(normalizeResearchProposal) : [],
         factorRegistry: parsed.factorRegistry ?? {},
         strategyRegistry: parsed.strategyRegistry ?? {},
         updatedAt: parsed.updatedAt ?? '',
@@ -149,7 +163,7 @@ export function mergeTeamStates(
       byId.set(p.id, localTs >= serverTs ? p : existing)
     }
   }
-  const mergedProposals = [...byId.values()].sort((a, b) =>
+  const mergedProposals = [...byId.values()].map(normalizeResearchProposal).sort((a, b) =>
     a.createdAt < b.createdAt ? 1 : -1,
   )
 
@@ -310,12 +324,12 @@ export function submitProposal(
   input: Omit<ResearchProposal, 'id' | 'createdAt' | 'status'>,
 ): ResearchProposal {
   const cur = readLocal()
-  const proposal: ResearchProposal = {
+  const proposal = normalizeResearchProposal({
     ...input,
     id: `prop-${uid()}`,
     createdAt: new Date().toISOString(),
     status: 'pending',
-  }
+  })
   saveLocal({ ...cur, proposals: [proposal, ...cur.proposals] })
   return proposal
 }

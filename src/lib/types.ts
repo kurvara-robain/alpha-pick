@@ -98,7 +98,8 @@ export interface BacktestResult {
   periods: BacktestPeriod[] // 历史各期选股池回放
   createdAt: string
   credibility: BacktestCredibility // 快速模拟 vs 研究级
-  dataVersion?: string // 研究级回测的数据批次版本
+  dataVersion?: string // 回测使用的数据批次版本
+  marketSnapshotId?: string // Run 固定组合回放使用的归档行情
 }
 
 export type DiagnosisAdvice = '继续持有' | '卖出' | '等待观察'
@@ -459,6 +460,7 @@ export interface ResearchProject {
   stockName: string
   status: 'draft' | 'active' | 'completed'
   runId?: string // 可绑定 ExperimentRun
+  usesLocalMarketSnapshot?: boolean
   asOfDate?: string
   dataSnapshotId?: string
   createdAt: string
@@ -497,7 +499,7 @@ export interface ResearchReportV2 {
   runId?: string
   portfolioId?: string
   dataSnapshotId?: string
-  asOfDate: string
+  asOfDate?: string
   stockCode: string
   stockName: string
   generatedAt: string

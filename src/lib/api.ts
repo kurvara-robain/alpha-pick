@@ -3,7 +3,7 @@
 // 未来接真实后端时，只需替换本模块的函数实现，页面无需改动
 // ─────────────────────────────────────────────────────────────
 import { loadIndices, loadKline, loadMeta, loadUniverse } from './marketData'
-import type { UniverseStock } from './marketData'
+import type { IndicesData, KlineData, MarketMeta, UniverseStock } from './marketData'
 import { runChanAnalysis } from './chan'
 import { getDB, uid } from './store'
 import {
@@ -490,43 +490,54 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
   return runBacktestWithPool(config, items.slice(0, POOL_SIZE))
 }
 
-/**
- * V2 路径：优先直接使用 Run 已冻结的候选快照（保证历史实验 100% 可复现，不受后续
- * universe.json 刷新影响）；若未传入候选快照（如单元测试直接调用）则回退按快照策略/因子重筛。
- */
-export async function runBacktestForRun(
-  config: BacktestConfig,
-  strategies: Strategy[],
-  factors: Factor[],
-  frozenCandidates?: CandidateStock[],
-): Promise<BacktestResult> {
-  const pool: WatchItem[] =
-    frozenCandidates && frozenCandidates.length > 0
-      ? frozenCandidates
-          .filter((c) => c.included)
-          .slice(0, POOL_SIZE)
-          .map((c) => ({
-            code: c.stockCode,
-            name: c.stockName,
-            reasons: c.inclusionReasons ?? [],
-          }))
-      : (await screeningCore(strategies, factors))
-          .slice(0, POOL_SIZE)
-          .map((h) => ({ code: h.code, name: h.name, reasons: h.reasons }))
-  return runBacktestWithPool(config, pool)
+interface ReplayInputs {
+  snapshotId: string
+  klines: KlineData[]
+  indices: IndicesData
+  meta: MarketMeta
 }
 
-/** 回测引擎主体：给定股票池与执行配置，逐期滚动计算（两路径共用） */
-async function runBacktestWithPool(config: BacktestConfig, pool: WatchItem[]): Promise<BacktestResult> {
+export async function runBacktestForRun(
+  config: BacktestConfig,
+  runId: string,
+  frozenCandidates: CandidateStock[],
+): Promise<BacktestResult> {
+  if (!Number.isFinite(config.capital) || config.capital <= 0) throw new Error('初始资金必须为正数')
+  const pool = frozenCandidates
+    .filter((candidate) => candidate.included)
+    .slice(0, POOL_SIZE)
+    .map((candidate) => ({
+      code: candidate.stockCode,
+      name: candidate.stockName,
+      reasons: candidate.inclusionReasons ?? [],
+    }))
+  if (!pool.length) throw new Error('候选快照没有入选股票，无法回放')
+  const response = await fetch('/api/v3/replay-inputs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ runId, codes: pool.map((stock) => stock.code) }),
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { error?: string } | null
+    throw new Error(body?.error ?? '无法加载冻结回放行情')
+  }
+  const inputs = await response.json() as ReplayInputs
+  return runBacktestWithPool(config, pool, inputs)
+}
+
+/** 给定股票池与执行配置，逐期计算等权历史回放 */
+async function runBacktestWithPool(config: BacktestConfig, pool: WatchItem[], inputs?: ReplayInputs): Promise<BacktestResult> {
   if (pool.length === 0) throw new Error('当前策略组合在全市场未筛出股票，无法回测，请放宽条件')
 
-  // 2. 加载真实 K 线、基准与数据版本元数据
-  const [klineList, indices, meta] = await Promise.all([
-    Promise.all(pool.map((p) => loadKline(p.code).catch(() => null))),
-    loadIndices(),
-    loadMeta().catch(() => null),
-  ])
-  const benchRows = (indices.series.find((s) => s.code === BENCH_CODE) ?? indices.series[0])?.series ?? []
+  const [klineList, indices, meta] = inputs
+    ? [inputs.klines, inputs.indices, inputs.meta] as const
+    : await Promise.all([
+        Promise.all(pool.map((p) => loadKline(p.code).catch(() => null))),
+        loadIndices(),
+        loadMeta().catch(() => null),
+      ])
+  const bench = indices.series.find((s) => s.code === BENCH_CODE)
+  const benchRows = (bench ?? (inputs ? undefined : indices.series[0]))?.series ?? []
   if (benchRows.length === 0) throw new Error('基准指数数据缺失，无法回测')
   const benchMap = toMap(benchRows.map((r) => ({ date: r.date, close: r.close })))
 
@@ -544,7 +555,7 @@ async function runBacktestWithPool(config: BacktestConfig, pool: WatchItem[]): P
     return { name: p.name, map: m, last: 0 }
   })
   const valid = stockSeries.filter((s) => s.map.size > 0)
-  if (valid.length === 0) throw new Error('股票池 K 线数据缺失，无法回测')
+  if (valid.length === 0 || (inputs && valid.length !== pool.length)) throw new Error('股票池 K 线数据缺失，无法回测')
 
   // 4. 调仓日：区间首日 + 此后每月/每周首个交易日
   const isRebalance = (idx: number): boolean => {
@@ -659,6 +670,7 @@ async function runBacktestWithPool(config: BacktestConfig, pool: WatchItem[]): P
     id: uid(),
     config,
     credibility: 'simulation',
+    marketSnapshotId: inputs?.snapshotId,
     dataVersion: meta
       ? `${meta.source}@${meta.fetchedAt.slice(0, 10)} · ${meta.stockCount}只 · 等权回放`
       : 'local-snapshot · 等权回放',

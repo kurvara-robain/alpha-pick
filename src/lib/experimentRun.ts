@@ -8,6 +8,7 @@ import type {
   BacktestExecutionSettings,
   BacktestRunRecord,
   BacktestSpec,
+  BacktestResult,
   CandidateSnapshot,
   CandidateStock,
   CombinationLogic,
@@ -686,7 +687,7 @@ export function startBacktest(runId: string, backtestRunRecordId: string): Backt
   return deepClone(record)
 }
 
-export function completeBacktest(runId: string, backtestResultId: string): ExperimentRun {
+export function completeBacktest(runId: string, result: string | BacktestResult): ExperimentRun {
   const run = findRun(runId)
   if (!run) throw new ExperimentRunError(`[completeBacktest] Run 不存在: ${runId}`, 'NOT_FOUND')
   assertStatus(run, ['running_backtest'], 'completeBacktest')
@@ -695,7 +696,10 @@ export function completeBacktest(runId: string, backtestResultId: string): Exper
   if (record) {
     record.status = 'completed'
     record.completedAt = nowIso()
-    record.backtestResultId = backtestResultId
+    record.backtestResultId = typeof result === 'string' ? result : result.id
+  }
+  if (typeof result !== 'string') {
+    db.backtests.unshift({ ...result, runId } as BacktestResult & { runId: string })
   }
   run.status = 'completed'
   closeAttempt(run, 'backtest', 'completed', { backtestRunId: run.backtestRunId })

@@ -122,7 +122,7 @@ function assessRisks(stock: UniverseStock, dimensions: DimensionResult[]): RiskI
 function assessCatalysts(stock: UniverseStock, dimensions: DimensionResult[]): string[] {
   const cats: string[] = []
 
-  if (stock.mom20 > 5) cats.push(`短期动量强劲（+${(stock.mom20 ?? 0).toFixed(1)}%），资金持续流入`)
+  if (stock.mom20 > 5) cats.push(`短期动量强劲（+${(stock.mom20 ?? 0).toFixed(1)}%）`)
   if (stock.cpv20 < -0.3) cats.push('量价背离信号，可能酝酿突破')
   if (stock.changePct > 3) cats.push(`当日涨幅${(stock.changePct ?? 0).toFixed(1)}%，存在事件驱动`)
   if (stock.roe !== null && stock.roe > 15) cats.push(`ROE ${stock.roe}%，盈利能力突出`)

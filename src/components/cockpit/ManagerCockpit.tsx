@@ -211,8 +211,13 @@ export default function ManagerCockpit({
 
   const handleAdoptAndCreateSim = (p: ResearchProposal) => {
     try {
+      const latest = getTeamState().proposals.find((proposal) => proposal.id === p.id)
+      if (!latest || (latest.status !== 'pending' && latest.status !== 'approved')) return
+      if (latest.kind === 'research' && (!latest.stockCode || latest.candidates.length !== 1 || latest.candidates[0].code !== latest.stockCode)) {
+        throw new Error('个股提案缺少可确认的证券代码，无法建立模拟组合')
+      }
       const hasSnapshot =
-        p.candidateSnapshotId &&
+        latest.kind !== 'research' && p.candidateSnapshotId &&
         db.candidateSnapshots.some((s) => s.id === p.candidateSnapshotId)
 
       const portfolio = hasSnapshot
@@ -225,7 +230,7 @@ export default function ManagerCockpit({
           )
         : createPaperPortfolioFromStocks(
             p.title,
-            p.candidates.map((c) => ({ code: c.code, name: c.name })),
+            latest.candidates.map((c) => ({ code: c.code, name: c.name })),
             1_000_000,
             barePriceRecord,
             p.runId,

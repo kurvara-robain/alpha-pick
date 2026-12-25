@@ -175,6 +175,7 @@ export function buildStockResearchMarkdown(
     '',
     `> 框架：${report.framework.institution} · ${report.framework.name} · 综合评分：**${report.overallScore}/100（${rating}）**`,
     '',
+    ...(report.marketSnapshotLabel ? [`> ${report.marketSnapshotLabel}`, ''] : []),
     '## 一、多维度评分拆解',
     ...report.dimensions.map(
       (d) => `- **${d.name}**（权重 ${(d.weight * 100).toFixed(0)}%）：**${d.score} 分** — ${d.summary}`,

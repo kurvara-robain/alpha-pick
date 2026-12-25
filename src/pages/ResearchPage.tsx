@@ -39,7 +39,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ErrorBlock, LoadingBlock } from '@/components/AsyncStatus'
-import { loadUniverse } from '@/lib/marketData'
+import { loadMeta, loadUniverse } from '@/lib/marketData'
 import type { UniverseStock } from '@/lib/marketData'
 import { useAsync } from '@/lib/useAsync'
 import { fmtNum, fmtPct, pctColor } from '@/lib/format'
@@ -471,6 +471,7 @@ export default function ResearchPage() {
   const [searchParams] = useSearchParams()
   const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
   const universeState = useAsync(loadUniverse)
+  const metaState = useAsync(loadMeta)
   const [report, setReport] = useState<ResearchReport | null>(null)
   const [narrativeReport, setNarrativeReport] = useState('')
   const [running, setRunning] = useState(false)
@@ -536,13 +537,21 @@ export default function ResearchPage() {
         }
       }
 
-      const r = runResearch(params.stock, framework, universe)
+      const meta = metaState.data
+      const marketDate = meta?.fetchedAt?.match(/^\d{4}-\d{2}-\d{2}/)?.[0]
+      const screeningDate = urlRunId ? getCandidateSnapshot(urlRunId)?.asOfDate : undefined
+      const marketSnapshotLabel = [
+        `研报采用当前本地行情截面（同步日期 ${marketDate ?? '未记录'}）`,
+        screeningDate && `候选筛选基准日 ${screeningDate}`,
+      ].filter(Boolean).join(' · ')
+      const r = { ...runResearch(params.stock, framework, universe), marketSnapshotLabel }
 
       // ── V2 研究项目 + 证据链（规则19/20）──
       const project = createResearchProject(
         params.nlQuery || `${params.stock.name} 投研分析`,
         params.stock.code,
         params.stock.name,
+        { runId: screeningDate ? urlRunId ?? undefined : undefined, asOfDate: marketDate },
       )
       const evidenceIds: string[] = []
       // 维度分析 → analysis 证据
@@ -560,7 +569,7 @@ export default function ResearchPage() {
       // 估值 → data 证据（行情截面数据）
       const valEv = addEvidenceItem(project.id, {
         kind: 'data',
-        source: '行情估值截面数据',
+        source: marketSnapshotLabel,
         summary: `PE ${r.valuation.peCurrent ?? '亏损'}，同业中位 ${r.valuation.peHistoricalMedian ?? '—'}，PE 分位 ${r.valuation.pePercentile ?? '—'}%`,
       })
       evidenceIds.push(valEv.id)
@@ -610,13 +619,15 @@ export default function ResearchPage() {
   const handleSubmitRef = useRef(handleSubmit)
   handleSubmitRef.current = handleSubmit
   useEffect(() => {
-    if (initialStock && autoLoadedCodeRef.current !== initialStock.code) {
-      autoLoadedCodeRef.current = initialStock.code
+    if (!initialStock || metaState.loading) return
+    const reportKey = `${urlRunId ?? ''}:${initialStock.code}`
+    if (autoLoadedCodeRef.current !== reportKey) {
+      autoLoadedCodeRef.current = reportKey
       handleSubmitRef.current({ stock: initialStock, frameworkId: 'auto', nlQuery: '', refDocIds: [] })
     }
-  }, [initialStock])
+  }, [initialStock, metaState.loading, urlRunId])
 
-  if (universeState.loading) return <div className="space-y-6"><PageHeader /><LoadingBlock text="股票池数据加载中…" /></div>
+  if (universeState.loading || metaState.loading) return <div className="space-y-6"><PageHeader /><LoadingBlock text="股票池数据加载中…" /></div>
   if (universeState.error) return <div className="space-y-6"><PageHeader /><ErrorBlock error={universeState.error} onRetry={universeState.reload} /></div>
 
   return (
@@ -652,6 +663,7 @@ export default function ResearchPage() {
                   </Badge>
                 </p>
                 <p className="mt-2 max-w-xl text-xs text-gray-400">{report.framework.description}</p>
+                <p className="mt-2 text-xs text-gray-600">{report.marketSnapshotLabel}</p>
 
                 {/* 引用的知识库研报 */}
                 {refDocs.length > 0 && (
@@ -713,7 +725,7 @@ export default function ResearchPage() {
                         title: `${report.stockName}（${report.stockCode}）${report.framework.institution}深度研报`,
                         kind: 'research',
                         author: '研究员（本地）',
-                        summary: `综合评分 ${report.overallScore}/100，估值 PE ${report.valuation.peCurrent?.toFixed(1) ?? '亏损'}，识别 ${report.risks.filter((x) => x.level === '高').length} 项高风险与 ${report.catalysts.length} 项催化。`,
+                        summary: `${report.marketSnapshotLabel}。综合评分 ${report.overallScore}/100，估值 PE ${report.valuation.peCurrent?.toFixed(1) ?? '亏损'}，识别 ${report.risks.filter((x) => x.level === '高').length} 项高风险与 ${report.catalysts.length} 项催化。`,
                         stockCode: report.stockCode,
                         stockName: report.stockName,
                         evidenceCount: report.projectId ? getEvidence(report.projectId).length : report.dimensions.length,

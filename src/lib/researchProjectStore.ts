@@ -51,9 +51,10 @@ export function createResearchProject(
   originalQuery: string,
   stockCode: string,
   stockName: string,
+  marketContext?: { runId?: string; asOfDate?: string },
 ): ResearchProject {
   const db = getDB()
-  const existing = db.projects
+  const existing = marketContext ? undefined : db.projects
     .filter((p) => p.stockCode === stockCode && p.status !== 'completed')
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0]
   if (existing) {
@@ -73,6 +74,7 @@ export function createResearchProject(
     originalQuery,
     stockCode,
     stockName,
+    ...(marketContext && { ...marketContext, usesLocalMarketSnapshot: true }),
     status: 'active',
     createdAt: now,
     updatedAt: now,
@@ -89,13 +91,14 @@ export function addEvidenceItem(
 ): EvidenceItem {
   const db = getDB()
   const pit = getPitContext()
+  const project = db.projects.find((p) => p.id === projectId)
   const ev: EvidenceItem = {
     ...item,
     id: uid(),
     projectId,
     capturedAt: new Date().toISOString(),
-    asOfDate: item.asOfDate ?? pit.asOfDate ?? undefined,
-    dataSnapshotId: item.dataSnapshotId ?? pit.dataSnapshotId ?? undefined,
+    asOfDate: item.asOfDate ?? (project?.usesLocalMarketSnapshot ? project.asOfDate : pit.asOfDate ?? undefined),
+    dataSnapshotId: item.dataSnapshotId ?? (project?.usesLocalMarketSnapshot ? undefined : pit.dataSnapshotId ?? undefined),
   }
   db.evidence.push(ev)
   saveDB(db)
@@ -141,7 +144,7 @@ export function generateReport(projectId: string): ResearchReportV2 {
   if (!proj) throw new Error(`ResearchProject not found: ${projectId}`)
   const pit = getPitContext()
   const asOfDate =
-    proj.asOfDate ?? pit.asOfDate ?? new Date().toISOString().slice(0, 10)
+    proj.asOfDate ?? (proj.usesLocalMarketSnapshot ? undefined : pit.asOfDate ?? new Date().toISOString().slice(0, 10))
   const claimIds = db.claims
     .filter((c) => c.projectId === projectId)
     .map((c) => c.id)
@@ -149,7 +152,7 @@ export function generateReport(projectId: string): ResearchReportV2 {
     id: uid(),
     projectId,
     runId: proj.runId,
-    dataSnapshotId: proj.dataSnapshotId ?? pit.dataSnapshotId ?? undefined,
+    dataSnapshotId: proj.dataSnapshotId ?? (proj.usesLocalMarketSnapshot ? undefined : pit.dataSnapshotId ?? undefined),
     asOfDate,
     stockCode: proj.stockCode,
     stockName: proj.stockName,

@@ -9,7 +9,7 @@ import {
   snapshotStrategies,
   snapshotFactors,
 } from '@/lib/experimentRun'
-import { mergeTeamStates, type TeamState } from '@/lib/teamStateStore'
+import { mergeTeamStates, normalizeResearchProposal, type ResearchProposal, type TeamState } from '@/lib/teamStateStore'
 import { detectAmbiguousTerms } from '@/components/AIAssistantDrawer'
 import { buildBacktestMarkdown } from '@/lib/reportExporter'
 import type { BacktestResult, Strategy } from '@/lib/types'
@@ -152,4 +152,21 @@ describe('评审报告核心验收测试', () => {
     expect(md).toContain('贵州茅台')
     expect(md).toContain('不构成投资建议')
   })
+})
+
+it('uses the research stock code for legacy proposals without borrowing another stock’s cost basis', () => {
+  const proposal: ResearchProposal = {
+    id: 'legacy-research', title: '贵州茅台深度跟踪', kind: 'research',
+    author: '研究员', createdAt: '2026-12-25', status: 'approved',
+    summary: '', stockCode: '600519.SH', stockName: '贵州茅台', evidenceCount: 0,
+    candidates: [{ code: '300750.SZ', name: '宁德时代', benchmarkPrice: 288 }],
+  }
+  expect(normalizeResearchProposal(proposal).candidates).toEqual([
+    { code: '600519.SH', name: '贵州茅台', benchmarkPrice: 0 },
+  ])
+  const matched = { ...proposal, candidates: [
+    ...proposal.candidates, { code: '600519.SH', name: '贵州茅台', benchmarkPrice: 1520 },
+  ] }
+  expect(normalizeResearchProposal(matched).candidates[0].benchmarkPrice).toBe(1520)
+  expect(normalizeResearchProposal({ ...proposal, kind: 'run' }).candidates).toBe(proposal.candidates)
 })

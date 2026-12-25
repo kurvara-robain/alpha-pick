@@ -102,9 +102,8 @@ function markStaleTasksInterrupted(): void {
   }
 }
 
-function freezeSnapshotFiles(codes: string[], metadata: Record<string, unknown>): { snapshotId: string; dir: string; manifest: Record<string, unknown> } {
+function freezeSnapshotFiles(codes: string[], metadata: Record<string, unknown>, snapshotId = uid('snap')): { snapshotId: string; dir: string; manifest: Record<string, unknown> } {
   ensureDirs()
-  const snapshotId = uid('snap')
   const dir = path.join(SNAPSHOTS_DIR, snapshotId)
   fs.mkdirSync(dir, { recursive: true })
 
@@ -169,6 +168,60 @@ export function v3Api(): Plugin {
       if (!url.startsWith('/api/v3/')) return next()
 
       ensureDirs()
+
+      // Fixed basket replay must use the same market files whenever a Run is recalculated.
+      if (url === '/api/v3/replay-inputs' && req.method === 'POST') {
+        try {
+          const { runId, codes } = JSON.parse(await readBody(req)) as { runId?: string; codes?: string[] }
+          if (typeof runId !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(runId) ||
+              !Array.isArray(codes) || !codes.length || codes.length > 25 ||
+              codes.some((code) => typeof code !== 'string' || !/^\d{6}\.(SH|SZ|BJ)$/.test(code))) {
+            json(res, 422, { error: '回放需要有效的 Run 与 1–25 个证券代码' })
+            return
+          }
+
+          const snapshotId = `replay-${runId}`
+          const dir = path.join(SNAPSHOTS_DIR, snapshotId)
+          const manifestPath = path.join(dir, 'manifest.json')
+          const required = ['indices.json', 'meta.json', ...codes.map((code) => `kline/${code}.json`)]
+
+          if (!fs.existsSync(dir)) {
+            const missing = required.filter((rel) => !fs.existsSync(path.join(PUBLIC_DATA_DIR, rel)))
+            if (missing.length) throw new Error(`缺少回放行情：${missing.join('、')}`)
+            const stagingId = uid('replay-staging')
+            const stagingDir = path.join(SNAPSHOTS_DIR, stagingId)
+            try {
+              const frozen = freezeSnapshotFiles(codes, { runId, codes }, stagingId)
+              atomicWriteJson(path.join(stagingDir, 'manifest.json'), { ...frozen.manifest, snapshotId })
+              fs.renameSync(stagingDir, dir)
+            } finally {
+              fs.rmSync(stagingDir, { recursive: true, force: true })
+            }
+          }
+
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+            snapshotId: string
+            metadata: { runId: string; codes: string[] }
+            files: Record<string, { sha256: string }>
+          }
+          if (manifest.snapshotId !== snapshotId || manifest.metadata.runId !== runId ||
+              JSON.stringify(manifest.metadata.codes) !== JSON.stringify(codes)) {
+            throw new Error('冻结行情与当前 Run 候选不一致，请创建新 Run')
+          }
+
+          const [indices, meta, ...klines] = required.map((rel) => {
+            const data = fs.readFileSync(path.join(dir, rel))
+            if (crypto.createHash('sha256').update(data).digest('hex') !== manifest.files[rel]?.sha256) {
+              throw new Error(`冻结行情校验失败：${rel}`)
+            }
+            return JSON.parse(data.toString('utf8')) as unknown
+          })
+          json(res, 200, { snapshotId, indices, meta, klines })
+        } catch (e) {
+          json(res, 409, { error: e instanceof Error ? e.message : '无法读取冻结回放行情' })
+        }
+        return
+      }
 
       // ── POST /api/v3/snapshots/freeze ──
       if (url === '/api/v3/snapshots/freeze' && req.method === 'POST') {

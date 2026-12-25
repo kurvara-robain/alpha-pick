@@ -117,6 +117,9 @@ function ResultView({ result }: { result: BacktestResult }) {
             <span className="text-[10px]">📊</span> 固定组合历史回放
           </Badge>
         )}
+        {result.marketSnapshotId && (
+          <span className="text-[10px] text-gray-500">冻结行情快照 {result.marketSnapshotId}</span>
+        )}
         {result.dataVersion && (
           <span className="text-[10px] text-gray-400">数据版本: {result.dataVersion}</span>
         )}
@@ -411,16 +414,10 @@ function RunBacktest({ runId }: { runId: string }) {
         rebalance: run.screeningSpec.rebalance,
         capital: Number(capital) || 0,
       }
-      const frozenCandidates = getCandidateSnapshot(runId)?.candidates
-      const res = await runBacktestForRun(config, strategies, factors, frozenCandidates)
-      // 完成：写回 BacktestRunRecord + Run 状态，失败则 failBacktest 写入 attempts
-      completeBacktest(runId, res.id)
-      // 归档结果（带 runId 关联，便于 completed 回看）
-      updateDB((d) => {
-        if (!d.backtests.some((b) => b.id === res.id)) {
-          d.backtests.unshift({ ...res, runId } as BacktestResult)
-        }
-      })
+      const snapshot = getCandidateSnapshot(runId)
+      if (!snapshot) throw new Error('候选快照缺失，无法回放')
+      const res = await runBacktestForRun(config, runId, snapshot.candidates)
+      completeBacktest(runId, res)
       setResult(res)
       setRun(getRun(runId))
       setRecord(getBacktestRunRecord(runId))
@@ -577,6 +574,9 @@ function RunBacktest({ runId }: { runId: string }) {
                     : '运行回测'}
               </Button>
             </div>
+            {displayResult && !displayResult.marketSnapshotId && (
+              <p className="mt-2 text-xs text-amber-700">历史回放记录缺少归档行情，新建 Run 可冻结并复现输入。</p>
+            )}
             {record && record.status !== 'pending' && (
               <p className="mt-2 text-xs text-gray-400">
                 最近回测记录 #{record.id.slice(-6)} · {record.status}

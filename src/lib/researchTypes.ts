@@ -70,6 +70,7 @@ export interface ResearchReport {
   risks: RiskItem[]
   catalysts: string[]
   peerComparison: PeerItem[]
+  marketSnapshotLabel?: string
   /** V2 证据链绑定（规则19/20）：本报告绑定的 EvidenceItem ids */
   evidenceIds?: string[]
   /** V2 绑定（规则20）：本报告对应的 ResearchProject id */
