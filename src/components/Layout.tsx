@@ -171,7 +171,7 @@ export default function Layout() {
                       to={group.items[0].to}
                       className={({ isActive }) =>
                         cn(
-                          'flex h-full items-center gap-1 rounded-t-sm px-3 text-xs font-medium transition-colors',
+                          'flex h-full items-center gap-1 whitespace-nowrap rounded-t-sm px-3 text-xs font-medium transition-colors',
                           isActive
                             ? 'border-b-2 border-amber-500 bg-white/10 text-amber-400'
                             : 'text-gray-400 hover:bg-white/5 hover:text-gray-200',
@@ -185,7 +185,7 @@ export default function Layout() {
                     <>
                       <button
                         className={cn(
-                          'flex h-full items-center gap-1 rounded-t-sm px-3 text-xs font-medium transition-colors',
+                          'flex h-full items-center gap-1 whitespace-nowrap rounded-t-sm px-3 text-xs font-medium transition-colors',
                           isOpen
                             ? 'border-b-2 border-amber-500 bg-white/10 text-amber-400'
                             : 'text-gray-400 hover:bg-white/5 hover:text-gray-200',
@@ -232,9 +232,9 @@ export default function Layout() {
           </nav>
 
           {/* Right side: 三角色视角切换 + 日期 */}
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-3">
             <div
-              className="flex items-center rounded-md border border-gray-700 bg-white/5 p-0.5"
+              className="flex shrink-0 items-center rounded-md border border-gray-700 bg-white/5 p-0.5"
               role="group"
               aria-label="团队角色视角切换"
             >
@@ -244,7 +244,7 @@ export default function Layout() {
                   type="button"
                   onClick={() => setActiveRole(opt.key)}
                   className={cn(
-                    'rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
+                    'whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
                     activeRole === opt.key
                       ? 'bg-amber-500 text-[#1A1A2E]'
                       : 'text-gray-400 hover:text-gray-200',
@@ -254,7 +254,7 @@ export default function Layout() {
                 </button>
               ))}
             </div>
-            <span className="hidden text-[10px] text-gray-500 sm:inline">
+            <span className="hidden whitespace-nowrap text-[10px] text-gray-500 md:inline">
               {new Date().toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric' })}
             </span>
           </div>

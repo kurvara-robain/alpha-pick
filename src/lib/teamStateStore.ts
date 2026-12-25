@@ -292,7 +292,7 @@ export function seedDemoProposals(universe: UniverseStock[]): void {
       .map((u) => ({ code: u.code, name: u.name, benchmarkPrice: u.price }))
 
   const valuePicks = pick(['600519', '600036', '000858', '601318'])
-  const techPicks = pick(['300750', '002594', '600276'])
+  const maotaiPick = pick(['600519'])
 
   const demoList: ResearchProposal[] = [
     {
@@ -323,7 +323,7 @@ export function seedDemoProposals(universe: UniverseStock[]): void {
       stockCode: '600519.SH',
       stockName: '贵州茅台',
       evidenceCount: 5,
-      candidates: techPicks.length > 0 ? techPicks.slice(0, 1) : [
+      candidates: maotaiPick.length > 0 ? maotaiPick : [
         { code: '600519.SH', name: '贵州茅台', benchmarkPrice: 1520 },
       ],
       reviewNote: '逻辑扎实，先标记采纳观察，逢回调分批建仓。',
