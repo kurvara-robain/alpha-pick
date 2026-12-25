@@ -47,27 +47,38 @@ export interface RegistryEntry {
   updatedAt: string
 }
 
+export type TeamSyncStatus = 'idle' | 'syncing' | 'synced' | 'error'
+
 export interface TeamState {
   role: TeamRole
+  activeRunId: string | null
   proposals: ResearchProposal[]
   factorRegistry: Record<string, RegistryEntry>
   strategyRegistry: Record<string, RegistryEntry>
   updatedAt: string
+  syncStatus: TeamSyncStatus
+  syncError: string | null
 }
 
 const KEY = 'alphamind_team_state_v1'
 const ROLE_KEY = 'alphamind_active_role_v1'
+const ACTIVE_RUN_KEY = 'alphamind_active_run_v1'
 const listeners = new Set<() => void>()
 
 const DEFAULT_STATE: TeamState = {
   role: 'researcher',
+  activeRunId: null,
   proposals: [],
   factorRegistry: {},
   strategyRegistry: {},
   updatedAt: '',
+  syncStatus: 'idle',
+  syncError: null,
 }
 
 let cache: { raw: string | null; value: TeamState } | null = null
+let runtimeSyncStatus: TeamSyncStatus = 'idle'
+let runtimeSyncError: string | null = null
 
 function notify() {
   for (const fn of listeners) fn()
@@ -76,55 +87,108 @@ function notify() {
 function readLocal(): TeamState {
   try {
     const raw = localStorage.getItem(KEY)
-    if (cache && cache.raw === raw) return cache.value
     const savedRole = localStorage.getItem(ROLE_KEY) as TeamRole | null
+    const savedRunId = localStorage.getItem(ACTIVE_RUN_KEY) || null
+    const cacheKey = `${raw ?? ''}|${savedRole ?? ''}|${savedRunId ?? ''}|${runtimeSyncStatus}|${runtimeSyncError ?? ''}`
+    if (cache && cache.raw === cacheKey) return cache.value
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<TeamState>
       const value: TeamState = {
         role: savedRole ?? parsed.role ?? 'researcher',
+        activeRunId: savedRunId,
         proposals: Array.isArray(parsed.proposals) ? parsed.proposals : [],
         factorRegistry: parsed.factorRegistry ?? {},
         strategyRegistry: parsed.strategyRegistry ?? {},
         updatedAt: parsed.updatedAt ?? '',
+        syncStatus: runtimeSyncStatus,
+        syncError: runtimeSyncError,
       }
-      cache = { raw, value }
+      cache = { raw: cacheKey, value }
       return value
     }
     const fallback: TeamState = {
       ...DEFAULT_STATE,
       role: savedRole ?? 'researcher',
+      activeRunId: savedRunId,
+      syncStatus: runtimeSyncStatus,
+      syncError: runtimeSyncError,
     }
-    cache = { raw: null, value: fallback }
+    cache = { raw: cacheKey, value: fallback }
     return fallback
   } catch {
     return { ...DEFAULT_STATE }
   }
 }
 
+function setRuntimeSync(status: TeamSyncStatus, error: string | null): void {
+  runtimeSyncStatus = status
+  runtimeSyncError = error
+  cache = null
+  notify()
+}
+
 function syncToServer(state: TeamState): void {
   if (typeof fetch === 'undefined') return
+  setRuntimeSync('syncing', null)
+  const payload = {
+    role: state.role,
+    proposals: state.proposals,
+    factorRegistry: state.factorRegistry,
+    strategyRegistry: state.strategyRegistry,
+    updatedAt: state.updatedAt,
+  }
   void fetch('/api/team-state', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(state),
-  }).catch(() => {
-    // 非 dev/preview 环境静默降级为纯 localStorage
+    body: JSON.stringify(payload),
   })
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setRuntimeSync('synced', null)
+    })
+    .catch((err: unknown) => {
+      setRuntimeSync('error', err instanceof Error ? err.message : '网络或服务端不可用')
+    })
+}
+
+export function retryTeamSync(): void {
+  syncToServer(readLocal())
 }
 
 function saveLocal(next: TeamState, sync = true): TeamState {
   const stamped: TeamState = { ...next, updatedAt: new Date().toISOString() }
-  const raw = JSON.stringify(stamped)
+  const raw = JSON.stringify({
+    role: stamped.role,
+    proposals: stamped.proposals,
+    factorRegistry: stamped.factorRegistry,
+    strategyRegistry: stamped.strategyRegistry,
+    updatedAt: stamped.updatedAt,
+  })
   try {
     localStorage.setItem(KEY, raw)
     localStorage.setItem(ROLE_KEY, stamped.role)
+    if (stamped.activeRunId) localStorage.setItem(ACTIVE_RUN_KEY, stamped.activeRunId)
+    else localStorage.removeItem(ACTIVE_RUN_KEY)
   } catch {
     /* ignore */
   }
-  cache = { raw, value: stamped }
+  cache = null
   notify()
   if (sync) syncToServer(stamped)
-  return stamped
+  return readLocal()
+}
+
+export function setActiveRunId(runId: string | null): void {
+  const cur = readLocal()
+  if (cur.activeRunId === runId) return
+  try {
+    if (runId) localStorage.setItem(ACTIVE_RUN_KEY, runId)
+    else localStorage.removeItem(ACTIVE_RUN_KEY)
+  } catch {
+    /* ignore */
+  }
+  cache = null
+  notify()
 }
 
 export function getTeamState(): TeamState {
@@ -150,6 +214,7 @@ export async function hydrateTeamStateFromServer(): Promise<void> {
     if (!local.updatedAt || data.updatedAt > local.updatedAt) {
       saveLocal(
         {
+          ...local,
           role: local.role, // 保留本机当前选中的角色视角
           proposals: Array.isArray(data.proposals) ? data.proposals : local.proposals,
           factorRegistry: data.factorRegistry ?? local.factorRegistry,
@@ -158,6 +223,9 @@ export async function hydrateTeamStateFromServer(): Promise<void> {
         },
         false,
       )
+      setRuntimeSync('synced', null)
+    } else {
+      setRuntimeSync('synced', null)
     }
   } catch {
     /* ignore */

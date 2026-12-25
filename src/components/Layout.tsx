@@ -1,11 +1,20 @@
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { BrainCircuit, Clock, Grid2X2, HelpCircle } from 'lucide-react'
+import { BrainCircuit, Clock, CloudOff, FlaskConical, Grid2X2, HelpCircle, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Toaster } from '@/components/ui/sonner'
 import GuideDrawer from '@/components/GuideDrawer'
 import { getPitContext, setActivePit, subscribePit } from '@/lib/dataSnapshotStore'
-import { getTeamState, setActiveRole, subscribeTeamState, type TeamRole } from '@/lib/teamStateStore'
+import { getCandidateSnapshot, getRun } from '@/lib/experimentRun'
+import { subscribeDB } from '@/lib/store'
+import {
+  getTeamState,
+  retryTeamSync,
+  setActiveRole,
+  setActiveRunId,
+  subscribeTeamState,
+  type TeamRole,
+} from '@/lib/teamStateStore'
 
 interface NavItem {
   to: string
@@ -112,9 +121,10 @@ const ALL_MODULE_GROUPS: NavGroup[] = [
 export default function Layout() {
   const [allMenuOpen, setAllMenuOpen] = useState(false)
   const allMenuRef = useRef<HTMLDivElement>(null)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const [pitTick, setPitTick] = useState(0)
+  const [dbTick, setDbTick] = useState(0)
   const [guideOpen, setGuideOpen] = useState(false)
 
   const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
@@ -122,8 +132,36 @@ export default function Layout() {
   const roleConfig = ROLE_META[activeRole]
 
   useEffect(() => subscribePit(() => setPitTick((t) => t + 1)), [])
+  useEffect(() => subscribeDB(() => setDbTick((t) => t + 1)), [])
   void pitTick
+  void dbTick
   const pit = getPitContext()
+
+  // 当前活跃研究任务（URL ?runId 优先，其次最近进入的 activeRunId）
+  const urlRunId = new URLSearchParams(search).get('runId')
+  const effectiveRunId = urlRunId ?? teamState.activeRunId
+  const activeRun = effectiveRunId ? getRun(effectiveRunId) : null
+  const activeRunSnapCount = activeRun ? (getCandidateSnapshot(activeRun.id)?.candidates.length ?? 0) : 0
+  const showRunBar = Boolean(
+    activeRun &&
+      ['/strategies', '/factors', '/workbench', '/backtest', '/research'].some((p) =>
+        pathname.startsWith(p),
+      ),
+  )
+
+  const RUN_AWARE_ROUTES = new Set(['/strategies', '/factors', '/workbench', '/backtest'])
+  const resolveNavTarget = (to: string) =>
+    activeRun && RUN_AWARE_ROUTES.has(to) ? `${to}?runId=${activeRun.id}` : to
+
+  const RUN_STATUS_ZH: Record<string, string> = {
+    draft: '草稿',
+    ready: '已就绪',
+    running_screen: '筛选中',
+    screened: '已筛选',
+    running_backtest: '回测中',
+    completed: '已完成',
+    failed: '失败',
+  }
 
   // SPA 路由切换自动回到顶部，避免保留上一页滚动偏移导致标题被顶栏遮挡
   useEffect(() => {
@@ -218,23 +256,25 @@ export default function Layout() {
 
           {/* 当前角色专属平铺一级菜单 */}
           <nav className="flex h-full min-w-0 items-center overflow-x-auto">
-            {roleConfig.items.map((item) => (
-              <NavLink
-                key={`${activeRole}-${item.to}`}
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  cn(
+            {roleConfig.items.map((item) => {
+              const target = resolveNavTarget(item.to)
+              const active = item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`)
+              return (
+                <NavLink
+                  key={`${activeRole}-${item.to}`}
+                  to={target}
+                  end={item.to === '/'}
+                  className={cn(
                     'flex h-full shrink-0 items-center whitespace-nowrap px-3 text-xs font-medium transition-colors',
-                    isActive
+                    active
                       ? roleConfig.navActive
                       : 'text-gray-300 hover:bg-white/5 hover:text-white',
-                  )
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+                  )}
+                >
+                  {item.label}
+                </NavLink>
+              )
+            })}
           </nav>
 
           {/* 全部模块快捷菜单（小团队自由串门入口） */}
@@ -311,6 +351,69 @@ export default function Layout() {
           </div>
         </div>
       </header>
+
+      {/* 团队状态同步失败提醒（绝不静默丢弃） */}
+      {teamState.syncStatus === 'error' && (
+        <div className="border-b border-rose-200 bg-rose-50">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-rose-800 sm:px-6">
+            <span className="flex items-center gap-1.5">
+              <CloudOff className="h-3.5 w-3.5 shrink-0 text-rose-600" />
+              团队状态暂未同步到服务端（仅本机草稿保存）：{teamState.syncError ?? '连接失败'}
+            </span>
+            <button
+              type="button"
+              onClick={() => retryTeamSync()}
+              className="font-medium text-rose-700 hover:underline"
+            >
+              立即重试同步
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 全局活跃研究任务条（跨页面保持同一研究上下文连续） */}
+      {showRunBar && activeRun && (
+        <div className="border-b border-amber-200 bg-amber-50/80">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-amber-900 sm:px-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <FlaskConical className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <span className="font-semibold">
+                当前研究：{activeRun.originalQuery.raw || `#${activeRun.id.slice(-6)}`}
+              </span>
+              <span className="rounded border border-amber-300 bg-white px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                {RUN_STATUS_ZH[activeRun.status] ?? activeRun.status}
+              </span>
+              <span className="text-[11px] text-amber-800/80">
+                研究基准日 <span className="font-mono">{activeRun.asOfDate}</span>
+                {activeRunSnapCount > 0 ? ` · 候选 ${activeRunSnapCount} 只` : ''}
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 text-[11px]">
+              <Link to={`/strategies?runId=${activeRun.id}`} className="font-medium text-amber-800 hover:underline">
+                策略
+              </Link>
+              <Link to={`/workbench?runId=${activeRun.id}`} className="font-medium text-amber-800 hover:underline">
+                筛选
+              </Link>
+              <Link to={`/backtest?runId=${activeRun.id}`} className="font-medium text-amber-800 hover:underline">
+                回测
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveRunId(null)
+                  if (urlRunId) navigate(pathname, { replace: true })
+                }}
+                className="inline-flex items-center gap-0.5 text-gray-500 hover:text-rose-600"
+                title="退出当前研究任务，进入独立模式"
+              >
+                <X className="h-3 w-3" />
+                退出研究
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 全局 PIT 时间旅行状态横幅 */}
       {pit.active && (

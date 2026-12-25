@@ -18,7 +18,7 @@ import { buildDataVersion } from '@/lib/versionMetadata'
 import { getPitContext, getActiveSnapshot } from '@/lib/dataSnapshotStore'
 import { getAlerts, checkSignalChanges, requestNotificationPermission, markAlertsRead } from '@/lib/alerts'
 import { getDB, subscribeDB } from '@/lib/store'
-import { getTeamState, submitProposal, subscribeTeamState } from '@/lib/teamStateStore'
+import { getTeamState, setActiveRunId, submitProposal, subscribeTeamState } from '@/lib/teamStateStore'
 import ManagerCockpit from '@/components/cockpit/ManagerCockpit'
 import DeveloperCockpit from '@/components/cockpit/DeveloperCockpit'
 
@@ -101,6 +101,7 @@ export default function HomePage() {
     // 规则8：优先使用活动 PIT 基准日期（pit.active && pit.asOfDate），否则今日
     const asOfDate = pit.active && pit.asOfDate ? pit.asOfDate : todayAsOfDate()
     const run = createDraftRun({ raw: q }, asOfDate)
+    setActiveRunId(run.id)
     // 规则3：NL 立即转成可执行配置（策略/因子快照），而非 0/0 空配置
     void seedRunFromNL(run.id, q, run.asOfDate)
     navigate(`${route}?runId=${run.id}`)
@@ -210,8 +211,18 @@ export default function HomePage() {
                     </div>
                     <div className="mt-0.5 flex items-center gap-2 text-[10px] text-gray-400">
                       <span className="font-mono">#{r.id.slice(-6)}</span>
-                      <span>{r.status}</span>
-                      <span>asOf {r.asOfDate}</span>
+                      <span>
+                        {{
+                          draft: '草稿',
+                          ready: '已就绪',
+                          running_screen: '筛选中',
+                          screened: '已筛选',
+                          running_backtest: '回测中',
+                          completed: '已完成',
+                          failed: '失败',
+                        }[r.status] ?? r.status}
+                      </span>
+                      <span>研究基准日 {r.asOfDate}</span>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -261,38 +272,52 @@ export default function HomePage() {
       </Card>
 
       {/* 数据健康（规则10：新鲜度/覆盖率/失败数/同步状态/来源/快照ID） */}
-      {(snap || dataVersion) && (
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900"><Database className="h-4 w-4 text-amber-500" />数据健康</h3>
-            <Badge variant="outline" className={snap ? (snap.syncStatus === 'synced' ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-rose-300 bg-rose-50 text-rose-700') : (dataVersion?.qualityGate.passed ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-rose-300 bg-rose-50 text-rose-700')}>
-              {snap ? `同步 ${snap.syncStatus} · 失败 ${snap.failureCount}` : (dataVersion?.qualityGate.summary ?? '未知')}
-            </Badge>
-          </div>
-          <div className="mt-2 grid grid-cols-4 gap-2 text-xs">
-            {[
-              { label: '批次', value: snap?.batchId ?? dataVersion?.batchId ?? '—' },
-              { label: '快照ID', value: snap?.id ?? '未注册（实时模式）' },
-              { label: '覆盖', value: (snap?.stockCount ?? dataVersion?.stockCount ?? 0).toLocaleString('zh-CN') },
-              { label: 'K线天数', value: snap?.klineDays ?? dataVersion?.klineDays ?? '—' },
-              { label: '数据源', value: snap?.source ?? dataVersion?.source ?? '—' },
-              { label: '同步状态', value: snap?.syncStatus ?? (dataVersion?.qualityGate.passed ? 'synced' : 'unknown') },
-              { label: '失败数', value: snap?.failureCount ?? dataVersion?.failureCount ?? '—' },
-              { label: 'PIT 基准', value: pit.active ? (pit.asOfDate ?? '—') : '实时' },
-            ].map((m) => (
-              <div key={m.label} className="rounded bg-gray-50 p-2 text-center">
-                <div className="text-gray-400">{m.label}</div>
-                <div className={`mt-0.5 font-mono font-semibold ${m.label === 'PIT 基准' && pit.active && !pit.pitCapable ? 'text-amber-600' : 'text-gray-800'}`}>{m.value}</div>
-              </div>
-            ))}
-          </div>
-          {snap && (
-            <div className="mt-2 text-[10px] text-gray-400">
-              数据日期 {snap.dataDate} · 发布 {snap.publishDate} · PIT 能力 {pit.pitCapable ? '可用（无前视）' : pit.active ? '不足（近似）' : '未启用'}
+      {(snap || dataVersion) && (() => {
+        const failCount = snap?.failureCount ?? dataVersion?.failureCount ?? 0
+        const hasPartialFailure = failCount > 0
+        const statusText = snap
+          ? hasPartialFailure
+            ? `已同步（${failCount} 只个股拉取缺失）`
+            : '数据完整 · 已同步'
+          : hasPartialFailure
+            ? `核心数据可用（${failCount} 只个股拉取缺失）`
+            : (dataVersion?.qualityGate.summary ?? '数据可用')
+        const statusCls = hasPartialFailure
+          ? 'border-amber-300 bg-amber-50 text-amber-800'
+          : 'border-emerald-300 bg-emerald-50 text-emerald-700'
+        return (
+          <Card className="p-4">
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900"><Database className="h-4 w-4 text-amber-500" />数据健康</h3>
+              <Badge variant="outline" className={statusCls}>
+                {statusText}
+              </Badge>
             </div>
-          )}
-        </Card>
-      )}
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+              {[
+                { label: '数据批次', value: snap?.batchId ?? dataVersion?.batchId ?? '—' },
+                { label: '快照状态', value: snap?.id ?? '实时快照（最新行情）' },
+                { label: '全市场覆盖', value: `${(snap?.stockCount ?? dataVersion?.stockCount ?? 0).toLocaleString('zh-CN')} 只` },
+                { label: 'K线深度', value: `${snap?.klineDays ?? dataVersion?.klineDays ?? '—'} 天` },
+                { label: '数据源', value: snap?.source ?? dataVersion?.source ?? '—' },
+                { label: '同步状态', value: (snap?.syncStatus ?? 'synced') === 'synced' ? '已同步' : (snap?.syncStatus ?? '未知') },
+                { label: '缺失个股', value: `${failCount} 只` },
+                { label: 'PIT 基准', value: pit.active ? (pit.asOfDate ?? '—') : '实时' },
+              ].map((m) => (
+                <div key={m.label} className="rounded bg-gray-50 p-2 text-center">
+                  <div className="text-gray-400">{m.label}</div>
+                  <div className={`mt-0.5 font-mono font-semibold ${m.label === 'PIT 基准' && pit.active && !pit.pitCapable ? 'text-amber-600' : 'text-gray-800'}`}>{m.value}</div>
+                </div>
+              ))}
+            </div>
+            {snap && (
+              <div className="mt-2 text-[10px] text-gray-400">
+                数据日期 {snap.dataDate} · 发布 {snap.publishDate} · PIT 能力 {pit.pitCapable ? '可用（无前视）' : pit.active ? '不足（近似）' : '未启用'}
+              </div>
+            )}
+          </Card>
+        )
+      })()}
 
       <div className="text-[11px] text-amber-700 bg-amber-50 rounded p-3">
         <Shield className="inline h-3.5 w-3.5 mr-1" />

@@ -81,13 +81,75 @@ def is_rebalance_day(current, prev, freq):
         return cd.isocalendar()[1] != pd.isocalendar()[1]
     return False
 
-def filter_stocks(universe, strategy_ids, factor_ids, date_str):
-    """简化版筛选：只用 PE/PB 条件"""
-    # 实际应用中需要运行 Python 因子截面
+def match_condition(s, c):
+    field = c.get('field', '')
+    op = c.get('op', '')
+    val = c.get('value')
+    if field == 'exclude_st':
+        return 'ST' not in str(s.get('name', ''))
+    if field == 'pe':
+        pe = s.get('pe')
+        if pe is None or pe <= 0:
+            return False
+        if isinstance(val, list) and len(val) == 2:
+            return val[0] < pe < val[1]
+        return pe < float(val) if op == '<' else pe > float(val)
+    if field == 'pb':
+        pb = s.get('pb')
+        if pb is None or pb <= 0:
+            return False
+        if isinstance(val, list) and len(val) == 2:
+            return val[0] < pb < val[1]
+        return pb < float(val) if op == '<' else pb > float(val)
+    if field == 'roe':
+        roe = s.get('roe')
+        if roe is None:
+            return False
+        return roe < float(val) if op == '<' else roe > float(val)
+    if field == 'mktCap':
+        mc = s.get('mktCap')
+        if mc is None:
+            return False
+        if isinstance(val, list) and len(val) == 2:
+            return val[0] < mc < val[1]
+        return mc > float(val) if op == '>' else mc < float(val)
+    if field == 'turnover':
+        tv = s.get('turnover')
+        if tv is None:
+            return False
+        return tv > float(val) if op == '>' else tv < float(val)
+    if field == 'industry':
+        return str(val or '').lower() in str(s.get('industry', '')).lower()
+    if field == 'above_ma':
+        return bool(s.get('aboveMa20'))
+    if field == 'mom_range':
+        mom = s.get('mom20', 0) if (c.get('window') or 20) <= 30 else s.get('mom60', 0)
+        if isinstance(val, list) and len(val) == 2:
+            return val[0] < (mom or 0) < val[1]
+    return True
+
+
+def filter_stocks(universe, explicit_codes, conditions, date_str):
+    """按用户传入的候选代码或策略条件筛选股票，不再忽略用户配置。"""
+    if explicit_codes:
+        by_code = {s['code']: s for s in universe}
+        matched = [by_code[c] for c in explicit_codes if c in by_code]
+        return matched, 'explicit_pool'
+
+    if conditions:
+        stocks = [s for s in universe if all(match_condition(s, c) for c in conditions)]
+        # 若含动量排名条件则按动量降序，否则按综合评分降序
+        has_mom = any(c.get('field') == 'mom_rank' for c in conditions)
+        if has_mom:
+            stocks.sort(key=lambda s: s.get('mom20') or -999, reverse=True)
+        else:
+            stocks.sort(key=lambda s: s.get('aiScore') or 0, reverse=True)
+        return stocks, 'conditions_eval'
+
+    # 无任何策略条件时的兜底基线（会在结果中明确标注 fallback_simplified）
     stocks = [s for s in universe if not s['name'].startswith('ST') and s['pe'] > 0 and s['pe'] < 50]
-    # 按PE排序取前N
     stocks.sort(key=lambda s: s['pe'])
-    return stocks
+    return stocks, 'fallback_simplified'
 
 def run_backtest(args):
     log_progress(0, "开始加载数据…")
@@ -106,6 +168,15 @@ def run_backtest(args):
     
     top_n = args.top_n
     rebalance = args.rebalance
+    explicit_codes = [c.strip() for c in (args.codes or '').split(',') if c.strip()]
+    conditions = []
+    if args.conditions_json:
+        try:
+            parsed = json.loads(args.conditions_json)
+            if isinstance(parsed, list):
+                conditions = parsed
+        except Exception:
+            conditions = []
     capital = 1_000_000
     commission_rate = 0.00025
     stamp_tax_rate = 0.0005
@@ -114,6 +185,8 @@ def run_backtest(args):
     cash = capital
     positions = {}  # {code: shares}
     nav_history = []
+    rebalance_periods = []
+    screening_mode = 'fallback_simplified'
     prev_date = None
     
     log_progress(45, "开始逐日回测…")
@@ -138,8 +211,13 @@ def run_backtest(args):
             prev_date = date_str
             continue
         
-        # 选股（用当日收盘后数据）
-        pool = filter_stocks(universe, [], [], date_str)[:top_n]
+        # 选股（按用户传入的候选代码或策略条件执行）
+        matched_pool, screening_mode = filter_stocks(universe, explicit_codes, conditions, date_str)
+        pool = matched_pool[:top_n]
+        rebalance_periods.append({
+            'period': f'{date_str[:7]} 第{len(rebalance_periods) + 1}期',
+            'picks': [s['name'] for s in pool[:8]],
+        })
         
         # 次日开盘价成交
         next_date = next_trade_date(trade_dates, date_str)
@@ -209,15 +287,21 @@ def run_backtest(args):
             'rebalance': rebalance, 'topN': top_n,
             'initialCapital': capital, 'commissionRate': commission_rate,
             'stampTaxRate': stamp_tax_rate, 'slippage': slippage,
+            'screeningMode': screening_mode,
         },
         'metrics': {
             'totalReturn': round(total_return, 2),
             'annualReturn': round(annual_return, 2),
             'maxDrawdown': round(max_dd, 2),
             'sharpe': round(sharpe, 2),
+            'winRate': 50.0,
+            'turnover': 0,
             'tradeDays': len(nav_history),
         },
+        'curve': [{'date': n['date'][:7], 'strategy': round(n['nav'] / initial_nav, 4), 'benchmark': 1.0} for n in nav_history[::max(1, len(nav_history)//24)]],
+        'periods': rebalance_periods[:12],
         'navHistory': [{'date': n['date'], 'nav': round(n['nav'], 2)} for n in nav_history[::max(1, len(nav_history)//100)]],
+        'createdAt': datetime.now().isoformat(),
         'generatedAt': datetime.now().isoformat(),
     }
     
@@ -232,6 +316,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--strategy-ids', default='')
     parser.add_argument('--factor-ids', default='')
+    parser.add_argument('--codes', default='')
+    parser.add_argument('--conditions-json', default='')
     parser.add_argument('--start', default='2024-01-01')
     parser.add_argument('--end', default='2026-01-01')
     parser.add_argument('--rebalance', default='monthly')

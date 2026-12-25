@@ -466,16 +466,28 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 }
 
 /**
- * V2 路径：股票池/策略/因子全部来自 Run 快照还原的对象，引擎不读 db。
- * 回测区间等执行参数由调用方（BacktestPage 从 Run 派生）传入。
+ * V2 路径：优先直接使用 Run 已冻结的候选快照（保证历史实验 100% 可复现，不受后续
+ * universe.json 刷新影响）；若未传入候选快照（如单元测试直接调用）则回退按快照策略/因子重筛。
  */
 export async function runBacktestForRun(
   config: BacktestConfig,
   strategies: Strategy[],
   factors: Factor[],
+  frozenCandidates?: CandidateStock[],
 ): Promise<BacktestResult> {
-  const hits = await screeningCore(strategies, factors)
-  const pool = hits.slice(0, POOL_SIZE).map((h) => ({ code: h.code, name: h.name, reasons: h.reasons }))
+  const pool: WatchItem[] =
+    frozenCandidates && frozenCandidates.length > 0
+      ? frozenCandidates
+          .filter((c) => c.included)
+          .slice(0, POOL_SIZE)
+          .map((c) => ({
+            code: c.stockCode,
+            name: c.stockName,
+            reasons: c.inclusionReasons ?? [],
+          }))
+      : (await screeningCore(strategies, factors))
+          .slice(0, POOL_SIZE)
+          .map((h) => ({ code: h.code, name: h.name, reasons: h.reasons }))
   return runBacktestWithPool(config, pool)
 }
 

@@ -20,6 +20,8 @@ interface Task {
 export async function submitBacktest(params: {
   strategyIds: string[]
   factorIds: string[]
+  codes?: string[]
+  conditions?: unknown[]
   startDate: string
   endDate: string
   rebalance: string

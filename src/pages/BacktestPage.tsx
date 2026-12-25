@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { runBacktest, runBacktestForRun } from '@/lib/api'
+import { runBacktest, runBacktestForRun, runScreening } from '@/lib/api'
 import { submitBacktest, pollTask } from '@/lib/taskClient'
 import { fmtNum, fmtPct, pctColor } from '@/lib/format'
 import { getDB, subscribeDB, updateDB } from '@/lib/store'
@@ -40,12 +40,14 @@ import {
   failBacktest,
   factorFromSnapshot,
   getBacktestRunRecord,
+  getCandidateSnapshot,
   getRun,
   prepareBacktest,
   retryFromFailed,
   startBacktest,
   strategyFromSnapshot,
 } from '@/lib/experimentRun'
+import { setActiveRunId } from '@/lib/teamStateStore'
 import type { BacktestConfig, BacktestResult, BacktestRunRecord, ExperimentRun, RebalanceFreq } from '@/lib/types'
 
 const TOOLTIP_STYLE = {
@@ -91,11 +93,11 @@ function ResultView({ result }: { result: BacktestResult }) {
       <div className="flex items-center gap-2">
         {result.credibility === 'research' ? (
           <Badge variant="outline" className="border-blue-400 bg-blue-50 text-blue-700 gap-1">
-            <span className="text-[10px]">🔬</span> 研究级回测
+            <span className="text-[10px]">🔬</span> 交易仿真回测（含 T+1/滑点/费用）
           </Badge>
         ) : (
           <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-700 gap-1">
-            <span className="text-[10px]">⚡</span> 快速模拟
+            <span className="text-[10px]">📊</span> 固定组合历史回放
           </Badge>
         )}
         {result.dataVersion && (
@@ -108,8 +110,8 @@ function ResultView({ result }: { result: BacktestResult }) {
         <Info className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
         <span>
           {result.credibility === 'research'
-            ? '回测口径（研究级）：基于历史逐期滚动选股与 T+1/涨跌停/交易费用约束的完整模拟。'
-            : '回测口径（快速模拟）：基于当前筛选出的固定候选池，按历史前复权日K逐期等权再平衡（换手率为等权漂移再平衡单边换手；严格逐期重筛请使用研究级回测）。'}
+            ? '回测口径（交易仿真回测）：按用户所选策略条件与候选股票池，在历史日K上施加次日开盘成交、T+1、万2.5佣金、万5印花税与0.1%滑点约束。'
+            : '回测口径（固定组合历史回放）：直接使用已冻结的候选股票池，在历史前复权日K上做定期等权再平衡回放（回答“这批已选股票过去表现如何”，不等价于逐期历史财务重筛）。'}
           区间 {result.config.startDate} ~ {result.config.endDate} ·{' '}
           {result.config.rebalance === 'weekly' ? '每周' : '每月'}调仓 · 初始资金{' '}
           {fmtNum(result.config.capital, 0)} 元
@@ -253,6 +255,10 @@ function RunBacktest({ runId }: { runId: string }) {
   const [result, setResult] = useState<BacktestResult | null>(null)
   const [completedResult, setCompletedResult] = useState<BacktestResult | null>(null)
 
+  useEffect(() => {
+    setActiveRunId(runId)
+  }, [runId])
+
   useEffect(
     () =>
       subscribeDB(() => {
@@ -305,7 +311,8 @@ function RunBacktest({ runId }: { runId: string }) {
         rebalance: run.screeningSpec.rebalance,
         capital: Number(capital) || 0,
       }
-      const res = await runBacktestForRun(config, strategies, factors)
+      const frozenCandidates = getCandidateSnapshot(runId)?.candidates
+      const res = await runBacktestForRun(config, strategies, factors, frozenCandidates)
       // 完成：写回 BacktestRunRecord + Run 状态，失败则 failBacktest 写入 attempts
       completeBacktest(runId, res.id)
       // 归档结果（带 runId 关联，便于 completed 回看）
@@ -597,11 +604,25 @@ function LegacyBacktest() {
   const handleResearchRun = async () => {
     setResearchRunning(true)
     setResearchProgress(0)
-    setResearchStatus('提交中…')
+    setResearchStatus('正在按所选策略筛出候选池…')
     try {
+      const selectedStrats = db.strategies.filter((s) => strategyIds.includes(s.id) && s.enabled)
+      const conditions = selectedStrats.flatMap((s) => s.conditions)
+      const screened = await runScreening(strategyIds, factorIds)
+      const codes = screened.slice(0, 25).map((x) => x.code)
+      if (codes.length === 0 && conditions.length === 0) {
+        throw new Error('当前所选策略与因子未筛出股票，无法提交交易仿真回测')
+      }
+      setResearchStatus('提交到 Python 交易仿真引擎…')
       const { taskId } = await submitBacktest({
-        strategyIds, factorIds, startDate, endDate,
-        rebalance, topN: 25,
+        strategyIds,
+        factorIds,
+        codes,
+        conditions,
+        startDate,
+        endDate,
+        rebalance,
+        topN: 25,
       })
       setResearchTaskId(taskId)
       pollTask(taskId,
@@ -653,7 +674,7 @@ function LegacyBacktest() {
           </p>
         </div>
         <Badge variant="outline" className="ml-auto border-gray-300 text-gray-500">
-          历史模式（无 Run 关联）
+          独立回测模式（未关联研究任务）
         </Badge>
       </div>
 
@@ -765,16 +786,16 @@ function LegacyBacktest() {
             className="ml-auto bg-cyan-500 text-slate-950 hover:bg-cyan-400"
           >
             {running ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
-            {running ? '回测引擎逐期滚动计算中…' : '运行回测'}
+            {running ? '历史回放计算中…' : '固定组合历史回放'}
           </Button>
           <Button
             onClick={handleResearchRun}
             disabled={researchRunning || (strategyIds.length === 0 && factorIds.length === 0)}
             className="bg-blue-600 text-white hover:bg-blue-700"
-            title="提交到 Python 后端执行事件驱动回测（含 T+1/涨跌停/费用）"
+            title="提交到 Python 后端按所选策略条件与候选池执行交易仿真回测（含 T+1/滑点/费用）"
           >
             {researchRunning ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
-            {researchRunning ? `${researchStatus} ${researchProgress}%` : '🔬 研究级回测'}
+            {researchRunning ? `${researchStatus} ${researchProgress}%` : '🔬 交易仿真回测'}
           </Button>
         </div>
       </div>

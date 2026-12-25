@@ -358,6 +358,8 @@ async function handleTaskRequest(
           const scriptPath = projectPath('scripts', 'backtest_runner.py')
           const strategyIds = (params.strategyIds as string[] ?? []).join(',')
           const factorIds = (params.factorIds as string[] ?? []).join(',')
+          const codes = (params.codes as string[] ?? []).join(',')
+          const conditionsJson = Array.isArray(params.conditions) ? JSON.stringify(params.conditions) : ''
           const startDate = (params.startDate as string) ?? '2024-01-01'
           const endDate = (params.endDate as string) ?? '2026-01-01'
           const rebalance = (params.rebalance as string) ?? 'monthly'
@@ -366,6 +368,8 @@ async function handleTaskRequest(
           runPythonScript(scriptPath, [
             '--strategy-ids', strategyIds,
             '--factor-ids', factorIds,
+            '--codes', codes,
+            '--conditions-json', conditionsJson,
             '--start', startDate,
             '--end', endDate,
             '--rebalance', rebalance,

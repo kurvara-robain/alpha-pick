@@ -38,7 +38,7 @@ import type { ExperimentRun, StrategyCondition, WatchItem, WatchList } from '@/l
 import { cn } from '@/lib/utils'
 import { PortfolioRisk, LazyLoader } from '@/components/LazyComponents'
 import { loadUniverse } from '@/lib/marketData'
-import { submitProposal } from '@/lib/teamStateStore'
+import { setActiveRunId, submitProposal } from '@/lib/teamStateStore'
 
 /** 有方向语义的因子字段：asc = 反转型（值小好，买跌），desc = 动量型（值大好，追涨） */
 const DIRECTIONAL_FACTOR_FIELDS = new Set(['mom20', 'mom60', 'ret5', 'sharpe20', 'pos60'])
@@ -77,6 +77,11 @@ function RunWorkbench({ runId }: { runId: string }) {
   const [savedName, setSavedName] = useState<string | null>(null)
   const [listName, setListName] = useState('')
   const [proposalSubmitted, setProposalSubmitted] = useState(false)
+
+  // 记住当前活跃研究任务，跨页面切换保持上下文连续
+  useEffect(() => {
+    setActiveRunId(runId)
+  }, [runId])
 
   // db 事件（服务落盘）驱动刷新
   useEffect(
