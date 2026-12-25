@@ -110,7 +110,7 @@ export default function ManagerCockpit({
       label: '震荡分化态',
       tone: 'border-amber-300 bg-amber-50 text-amber-900',
       badge: 'border-amber-400 bg-amber-100 text-amber-700',
-      advice: '结构性轮动为主，适合知行 B1/少妇低吸与低估值高 ROE 均衡配置，忌盲目追高。',
+      advice: '结构性轮动为主，适合知行 B1/缩量共振低吸与低估值高 ROE 均衡配置，忌盲目追高。',
       upRatio,
       turnover,
     }

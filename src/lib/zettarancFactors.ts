@@ -64,7 +64,7 @@ export interface ZettarancFactors {
   fourNoViolations: string[]   // 违反的"四不原则"
   // ── ⑦ 心法层 ──
   divergenceConsensus: number  // 分歧度(换手率标准差/均值)
-  // ── 少妇/坑口(保留) ──
+  // ── 缩量共振/坑口(保留) ──
   shaofuScore: number
   isShaofuCandidate: boolean
   kengkouScore: number
@@ -611,7 +611,7 @@ function calcWavePhase(i: number, kl: KlineData): { phase: number; retrace: numb
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 少妇/坑口（保留）
+// 缩量共振/坑口（保留）
 // ═══════════════════════════════════════════════════════════════
 
 function calcShaofu(i: number, kl: KlineData, _ma5: number[], _ma10: number[], _ma20: number[], maStick: number):
@@ -718,7 +718,7 @@ export function computeZettarancFactors(code: string, kl: KlineData, holdDays = 
   const avgVol5 = last >= 4 ? kl.volumes.slice(last - 4, last + 1).reduce((a, b) => a + b, 0) / 5 : kl.volumes[last]
   const vr = safe(kl.volumes[last] / (avgVol5 || 1))
 
-  // 少妇/坑口
+  // 缩量共振/坑口
   const shaofu = calcShaofu(last, kl, ma5, ma10, ma20, maStick)
   const kengkou = calcKengkou(last, kl, ma20)
 
@@ -732,7 +732,7 @@ export function computeZettarancFactors(code: string, kl: KlineData, holdDays = 
   if (b2.isSignal) { zScore += 20; matched.push('B2突破') }
   if (b3.isSignal) { zScore += 15; matched.push('B3回踩') }
   if (sq.isSignal) { zScore += 15; matched.push('双枪战法') }
-  if (shaofu.isCandidate) { zScore += 15; matched.push('少妇战法') }
+  if (shaofu.isCandidate) { zScore += 15; matched.push('缩量共振战法') }
   if (kengkou.isCandidate) { zScore += 15; matched.push('坑口战法') }
   // 卖点信号(减分)
   if (s1.isSignal) { zScore -= 30; matched.push('S1卖出⚠️') }

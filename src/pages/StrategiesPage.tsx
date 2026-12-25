@@ -152,7 +152,7 @@ const SEED_STRATEGIES: SeedStrategy[] = [
     ],
   },
   {
-    name: 'Zettaranc 少妇战法',
+    name: 'Zettaranc 缩量共振战法',
     description: '缩量极致+均线粘合+低位，三合一共振信号',
     conditions: [
       { field: 'volume_ratio', op: '<', value: 0.5, raw: '量比<0.5（缩量）' },

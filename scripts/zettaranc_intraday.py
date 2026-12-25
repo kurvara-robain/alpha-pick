@@ -95,7 +95,7 @@ def scan_b1_signals(stocks):
     return results
 
 def scan_shaofu(stocks):
-    """少妇战法扫描"""
+    """缩量共振战法扫描"""
     results = []
     for code, kl in stocks.items():
         last = len(kl['closes']) - 1
@@ -157,9 +157,9 @@ def main():
             tag = "🟢" if score >= 60 else "🟡"
             print(f"   {tag} {code:<12} J={j_val}  评分:{score}  5日:{d5:+.1f}%")
 
-    # 少妇战法
+    # 缩量共振战法
     shaofu_list = scan_shaofu(stocks)
-    print(f"\n👰 少妇战法（缩量+低位+均线粘合）: {len(shaofu_list)} 只")
+    print(f"\n📉 缩量共振战法（缩量+低位+均线粘合）: {len(shaofu_list)} 只")
     if shaofu_list:
         for code, pos, vr, stick, score in shaofu_list[:10]:
             print(f"   {code:<12} 偏离60均:{pos:.0f}%  量比:{vr}  粘合度:{stick}  评分:{score}")
@@ -175,7 +175,7 @@ def main():
             seen.add(code)
     for code, pos, vr, stick, score in shaofu_list[:10]:
         if code not in seen:
-            all_candidates.append((code, score, f"少妇 pos={pos:.0f}%"))
+            all_candidates.append((code, score, f"缩量共振 pos={pos:.0f}%"))
             seen.add(code)
     all_candidates.sort(key=lambda x: x[1], reverse=True)
     for i, (code, score, reason) in enumerate(all_candidates[:15], 1):

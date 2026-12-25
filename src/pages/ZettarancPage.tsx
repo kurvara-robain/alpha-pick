@@ -137,7 +137,7 @@ export default function ZettarancPage() {
                 <th className="py-2 px-2 text-left">股票</th>
                 <th className="py-2 px-1 text-right">Z评分</th>
                 <th className="py-2 px-1 text-right hidden sm:table-cell">B1</th>
-                <th className="py-2 px-1 text-right hidden sm:table-cell">少妇</th>
+                <th className="py-2 px-1 text-right hidden sm:table-cell">缩量共振</th>
                 <th className="py-2 px-1 text-right hidden sm:table-cell">坑口</th>
                 <th className="py-2 px-1 text-right">K/D/J</th>
                 <th className="py-2 px-1 text-right">量比</th>

@@ -15,7 +15,7 @@ const SIGNAL_KNOWLEDGE_MAP: Record<string, string> = {
   'B3回踩': 'B3买点',
   'SB1假摔': 'SB1假摔战法',
   '双枪战法': '双枪战法',
-  '少妇战法': '少妇战法',
+  '缩量共振战法': '缩量共振战法',
   '坑口战法': '坑口战法',
   'S1卖出⚠️': 'S1信号',
   'DSZ死亡之星⚠️': 'DSZ战法',
@@ -110,7 +110,7 @@ export function generateNarrative(factors: ZettarancFactors): string {
     parts.push(`SB1 假摔信号！B1后假跌破再拉回，主力诱空结束——反手买入窗口。`)
   }
   if (factors.isShaofuCandidate) {
-    parts.push(`少妇战法候选：缩量到极致+低位+均线粘合。需确认六步通关秘籍全部满足。`)
+    parts.push(`缩量共振战法候选：缩量到极致+低位+均线粘合。需确认六步通关秘籍全部满足。`)
   }
 
   // 卖点
