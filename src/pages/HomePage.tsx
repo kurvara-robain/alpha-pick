@@ -230,7 +230,13 @@ export default function HomePage() {
   const upRatio = totalBreadth > 0 ? (upCount / totalBreadth) * 100 : 50
   const failCount = snap?.failureCount ?? dataVersion?.failureCount ?? 0
 
-  // Right-top pane: Real holdings (if any) else top watchlist/AI positions
+  // Right-top pane: Real holdings (if any) else distinct high-ROE value watch (never duplicates left-pane top 6)
+  const leftTopCodes = new Set(moverList.slice(0, 6).map((s) => s.code))
+  const valueWatch = universe
+    .filter((s) => s.price > 0 && !s.name.includes('ST') && !leftTopCodes.has(s.code) && (s.roe ?? 0) >= 12 && s.pe > 0 && s.pe <= 30 && s.mktCap >= 100)
+    .sort((a, b) => (b.roe ?? 0) - (a.roe ?? 0))
+    .slice(0, 6)
+
   const holdingRows =
     db.holdings.length > 0
       ? db.holdings.slice(0, 6).map((h) => {
@@ -255,14 +261,14 @@ export default function HomePage() {
             weightText: `${fmtNum(mv / 10000, 1)}万`,
           }
         })
-      : moverList.slice(0, 6).map((s) => ({
+      : valueWatch.map((s) => ({
           code: s.code,
           name: s.name,
-          metricLabel: `评分 ${s.aiScore}`,
+          metricLabel: `ROE ${fmtNum(s.roe ?? 0, 1)}%`,
           price: s.price,
           changePct: s.changePct,
-          weightRatio: Math.max(0.1, Math.min(1, s.aiScore / 100)),
-          weightText: `${s.aiScore}分`,
+          weightRatio: Math.max(0.15, Math.min(1, (s.roe ?? 0) / 35)),
+          weightText: `ROE ${fmtNum(s.roe ?? 0, 1)}% · PE ${fmtNum(s.pe, 1)}`,
         }))
 
   const handleSubmitRunProposal = (run: (typeof recentRuns)[number]) => {
@@ -818,7 +824,7 @@ export default function HomePage() {
           <div className="overflow-hidden rounded-md border border-slate-200/90 bg-white">
             <div className="flex items-center justify-between border-b border-slate-200/80 px-3 py-2">
               <span className="text-[13px] font-semibold text-slate-900">
-                {db.holdings.length > 0 ? '我的持仓' : '高分追踪'}
+                {db.holdings.length > 0 ? '我的持仓' : '高 ROE 价值追踪'}
               </span>
               <button
                 type="button"

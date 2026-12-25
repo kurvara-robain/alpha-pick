@@ -281,6 +281,7 @@ export default function FactorsPage() {
   const [activeTab, setActiveTab] = useState<'library' | 'mining' | 'diagnostics'>('library')
   const [detailFactor, setDetailFactor] = useState<Factor | null>(null)
   const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
+  const isDeveloper = teamState.role === 'developer'
 
   const db = getDB()
   const factors = useMemo(() => {
@@ -344,18 +345,20 @@ export default function FactorsPage() {
 
   return (
     <div className="flex flex-col gap-4 min-w-0">
-      {run && (
+      {!isDeveloper && run && (
         <p className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-700">
-          V2 Run #{run.id.slice(-6)} · {run.status}
+          当前研究任务 #{run.id.slice(-6)} · {run.status}
           <span className="text-amber-500">「{run.originalQuery.raw}」</span>
           {run.status === 'draft' ? '· 因子池变化将同步固化到 Run 快照' : '· 配置已冻结（ready 后修改需新建 Run）'}
         </p>
       )}
-      {/* 已选托盘 */}
-      <SelectedTray
-        selected={selectedFactors}
-        onRemove={(id) => toggle(id)}
-      />
+      {/* 已选托盘（仅研究视角展示，研发视角专注挖因子与检验） */}
+      {!isDeveloper && (
+        <SelectedTray
+          selected={selectedFactors}
+          onRemove={(id) => toggle(id)}
+        />
+      )}
 
       {/* 工具栏（仅因子库标签页显示） */}
       {activeTab === 'library' && (

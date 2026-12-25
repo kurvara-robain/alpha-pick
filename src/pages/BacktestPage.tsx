@@ -4,7 +4,7 @@
 // V2：携带 runId 时从 Run 派生冻结配置（prepareBacktest → startBacktest → completeBacktest），
 //     无 runId 时保留手动 legacy 流程（UI 标注「历史模式」）。
 // ─────────────────────────────────────────────────────────────
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import {
   Area,
@@ -18,7 +18,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Download, Eye, FlaskConical, History, Info, Loader2, Play, Printer, RefreshCw, Save, Trash2 } from 'lucide-react'
+import { Download, Eye, FlaskConical, History, Info, Loader2, Play, Printer, RefreshCw, Save, Send, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -49,7 +50,7 @@ import {
   startBacktest,
   strategyFromSnapshot,
 } from '@/lib/experimentRun'
-import { setActiveRunId } from '@/lib/teamStateStore'
+import { getTeamState, setActiveRunId, submitProposal, subscribeTeamState } from '@/lib/teamStateStore'
 import { exportBacktestReport } from '@/lib/reportExporter'
 import RunComparePanel from '@/components/RunComparePanel'
 import type { BacktestConfig, BacktestResult, BacktestRunRecord, ExperimentRun, RebalanceFreq } from '@/lib/types'
@@ -316,11 +317,15 @@ function ResultView({ result }: { result: BacktestResult }) {
 }
 
 /**
- * 页面入口：有 runId → V2 Run 回测流程；无 runId → legacy 手动流程（标注「历史模式」）。
+ * 页面入口：
+ * - 研发视角（developer）：始终进入自由回测引擎模式（不被研究员冻结 Run 锁死）；
+ * - 研究视角（researcher）携带 runId → V2 Run 回测流程；无 runId → 手动流程。
  */
 export default function BacktestPage() {
   const [searchParams] = useSearchParams()
+  const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
   const runId = searchParams.get('runId')
+  if (teamState.role === 'developer') return <LegacyBacktest developerMode />
   if (runId) return <RunBacktest runId={runId} />
   return <LegacyBacktest />
 }
@@ -346,6 +351,7 @@ function RunBacktest({ runId }: { runId: string }) {
   const [runError, setRunError] = useState('')
   const [result, setResult] = useState<BacktestResult | null>(null)
   const [completedResult, setCompletedResult] = useState<BacktestResult | null>(null)
+  const [proposalSent, setProposalSent] = useState(false)
 
   useEffect(() => {
     setActiveRunId(runId)
@@ -596,11 +602,47 @@ function RunBacktest({ runId }: { runId: string }) {
 
           {!running && displayResult && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-sm font-semibold text-gray-900">
-                  回测结果：<span className="text-amber-500">{displayResult.config.moduleName}</span>
-                </h2>
-                <span className="text-xs text-gray-400">生成于 {fmtTime(displayResult.createdAt)}</span>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-sm font-semibold text-gray-900">
+                    回测结果：<span className="text-[#175CD3]">{displayResult.config.moduleName}</span>
+                  </h2>
+                  <span className="text-xs text-gray-400">生成于 {fmtTime(displayResult.createdAt)}</span>
+                </div>
+                <Button
+                  size="sm"
+                  disabled={proposalSent}
+                  onClick={() => {
+                    const snap = getCandidateSnapshot(runId)
+                    const cands = (snap?.candidates ?? []).slice(0, 10).map((c) => ({
+                      code: c.stockCode,
+                      name: c.stockName,
+                      benchmarkPrice: 0,
+                    }))
+                    submitProposal({
+                      title: `回测提案：${run?.originalQuery.raw || displayResult.config.moduleName}`,
+                      kind: 'run',
+                      author: '研究员（本地）',
+                      summary: `基准日 ${run?.asOfDate ?? '—'} · 候选 ${snap?.candidates.length ?? 0} 只 · 累计收益 ${fmtPct(displayResult.metrics.totalReturn)} / 最大回撤 ${fmtPct(displayResult.metrics.maxDrawdown)} / 夏普 ${displayResult.metrics.sharpe.toFixed(2)}。`,
+                      runId,
+                      candidateSnapshotId: snap?.id,
+                      configHash: run?.configHash,
+                      evidenceCount: (snap?.candidates.length ?? 0) > 0 ? 4 : 2,
+                      backtestSummary: {
+                        totalReturn: displayResult.metrics.totalReturn,
+                        maxDrawdown: displayResult.metrics.maxDrawdown,
+                        sharpe: displayResult.metrics.sharpe,
+                      },
+                      candidates: cands,
+                    })
+                    setProposalSent(true)
+                    toast.success('已附带回测绩效提交至「管理视角」投研看板')
+                  }}
+                  className="bg-[#175CD3] text-white hover:bg-[#1849A9]"
+                >
+                  <Send className="mr-1.5 size-3.5" />
+                  {proposalSent ? '已提报给管理层' : '附回测结果提报给管理层'}
+                </Button>
               </div>
               <ResultView result={displayResult} />
             </div>
@@ -633,8 +675,8 @@ function RunBacktest({ runId }: { runId: string }) {
   )
 }
 
-/** legacy：无 runId 的手动回测流程（行为不变，UI 标注「历史模式」） */
-function LegacyBacktest() {
+/** legacy：无 runId 的手动回测流程（研发视角下作为「研发自由回测引擎」使用） */
+function LegacyBacktest({ developerMode = false }: { developerMode?: boolean }) {
   const [db, setDb] = useState<DB>(() => getDB())
   useEffect(() => subscribeDB(() => setDb(getDB())), [])
 
@@ -783,13 +825,24 @@ function LegacyBacktest() {
       <div className="flex items-center gap-3">
         <FlaskConical className="size-5 text-amber-500" />
         <div>
-          <h1 className="text-lg font-semibold text-gray-900">回测分析</h1>
+          <h1 className="text-lg font-semibold text-gray-900">
+            {developerMode ? '研发回测引擎（自由调参验证）' : '回测分析'}
+          </h1>
           <p className="text-xs text-gray-400">
-            对策略 × 因子组合进行历史区间模拟回测，评估绩效并回放各期选股池
+            {developerMode
+              ? '研发独立验证环境：自由组合任意策略与因子池进行历史区间仿真回测，不受研究员冻结 Run 约束'
+              : '对策略 × 因子组合进行历史区间模拟回测，评估绩效并回放各期选股池'}
           </p>
         </div>
-        <Badge variant="outline" className="ml-auto border-gray-300 text-gray-500">
-          独立回测模式（未关联研究任务）
+        <Badge
+          variant="outline"
+          className={
+            developerMode
+              ? 'ml-auto border-blue-200 bg-blue-50 text-[#175CD3]'
+              : 'ml-auto border-gray-300 text-gray-500'
+          }
+        >
+          {developerMode ? '研发自由验证模式' : '独立回测模式（未关联研究任务）'}
         </Badge>
       </div>
 

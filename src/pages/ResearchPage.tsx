@@ -2,7 +2,8 @@
 // P9 个股投研 — 统一工作台
 // 选股 + 框架 + 自然语言 + 知识库引用 → 一键综合报告
 // ─────────────────────────────────────────────────────────────
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useSearchParams } from 'react-router'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -59,7 +60,8 @@ import {
 import UploadDialog from '@/components/UploadDialog'
 import MarkdownRenderer from '@/components/MarkdownRenderer'
 import { AgentGraph, LazyLoader } from '@/components/LazyComponents'
-import { submitProposal } from '@/lib/teamStateStore'
+import { getTeamState, submitProposal, subscribeTeamState } from '@/lib/teamStateStore'
+import { getCandidateSnapshot } from '@/lib/experimentRun'
 import { exportStockResearchReport } from '@/lib/reportExporter'
 
 // ═══════════════════════════════════════════════════════════════
@@ -93,6 +95,8 @@ function UnifiedInput({
   onRefreshKB,
   docs,
   onAddDoc,
+  initialStock,
+  runCandidates,
 }: {
   universe: UniverseStock[]
   onSubmit: (params: { stock: UniverseStock; frameworkId: string; nlQuery: string; refDocIds: string[] }) => void
@@ -100,11 +104,19 @@ function UnifiedInput({
   onRefreshKB: () => void
   docs: ResearchDocument[]
   onAddDoc: () => void
+  initialStock?: UniverseStock | null
+  runCandidates?: UniverseStock[]
 }) {
   // 股票搜索
   const [stockQuery, setStockQuery] = useState('')
-  const [selectedStock, setSelectedStock] = useState<UniverseStock | null>(null)
+  const [selectedStock, setSelectedStock] = useState<UniverseStock | null>(initialStock ?? null)
   const [showResults, setShowResults] = useState(false)
+
+  useEffect(() => {
+    if (initialStock) {
+      setSelectedStock(initialStock)
+    }
+  }, [initialStock?.code])
 
   const searchResults = useMemo(() => {
     if (stockQuery.length < 1) return []
@@ -132,11 +144,42 @@ function UnifiedInput({
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <Sparkles className="h-5 w-5 text-amber-500" />
-        <h2 className="text-base font-semibold text-gray-900">投研工作台</h2>
-        <span className="text-xs text-gray-400">选股 + 框架 + 需求 + 知识库 → 一键综合报告</span>
-      </div>
+      {runCandidates && runCandidates.length > 0 && (
+        <div className="mb-4 rounded-md border border-blue-200/80 bg-blue-50/50 px-3 py-2">
+          <div className="mb-1.5 flex items-center justify-between text-xs">
+            <span className="font-semibold text-[#175CD3]">
+              当前研究候选池（{runCandidates.length} 只 · 点击直达深度投研）
+            </span>
+            <span className="text-[11px] text-slate-400">来自当前 Run 筛选快照</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {runCandidates.slice(0, 14).map((s) => {
+              const active = selectedStock?.code === s.code
+              return (
+                <button
+                  key={s.code}
+                  type="button"
+                  onClick={() => {
+                    setSelectedStock(s)
+                    setShowResults(false)
+                    onSubmit({ stock: s, frameworkId, nlQuery, refDocIds })
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
+                    active
+                      ? 'border-[#175CD3] bg-[#175CD3] font-medium text-white'
+                      : 'border-blue-200 bg-white text-slate-700 hover:border-[#175CD3] hover:text-[#175CD3]'
+                  }`}
+                >
+                  <span>{s.name}</span>
+                  <span className={`font-mono text-[10.5px] ${active ? 'text-blue-100' : 'text-slate-400'}`}>
+                    {s.code.split('.')[0]}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* 左列：选股 + 框架 */}
@@ -425,6 +468,8 @@ function PeerTable({ peers, stockName }: { peers: ResearchReport['peerComparison
 // ═══════════════════════════════════════════════════════════════
 
 export default function ResearchPage() {
+  const [searchParams] = useSearchParams()
+  const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
   const universeState = useAsync(loadUniverse)
   const [report, setReport] = useState<ResearchReport | null>(null)
   const [narrativeReport, setNarrativeReport] = useState('')
@@ -432,6 +477,27 @@ export default function ResearchPage() {
   const [refDocs, setRefDocs] = useState<ResearchDocument[]>([])
   const [kbVersion, setKbVersion] = useState(0)
   const [submittedCode, setSubmittedCode] = useState<string | null>(null)
+  const autoLoadedCodeRef = useRef<string | null>(null)
+
+  const urlCode = searchParams.get('code')
+  const urlRunId = searchParams.get('runId') ?? teamState.activeRunId
+
+  const runCandidates = useMemo(() => {
+    const universe = universeState.data ?? []
+    if (!urlRunId || universe.length === 0) return []
+    const snap = getCandidateSnapshot(urlRunId)
+    if (!snap) return []
+    const byCode = new Map(universe.map((s) => [s.code, s]))
+    return snap.candidates
+      .map((c) => byCode.get(c.stockCode))
+      .filter((s): s is UniverseStock => Boolean(s))
+  }, [urlRunId, universeState.data])
+
+  const initialStock = useMemo(() => {
+    const universe = universeState.data ?? []
+    if (!urlCode || universe.length === 0) return null
+    return universe.find((s) => s.code === urlCode || s.code.startsWith(urlCode)) ?? null
+  }, [urlCode, universeState.data])
 
   // kbVersion 触发重新渲染；文档存储读取器提供最新列表。
   void kbVersion
@@ -540,6 +606,14 @@ export default function ResearchPage() {
     }, 50)
   }
 
+  // 从工作台/首页携带 ?code= 进入时自动生成该股综合研报
+  useEffect(() => {
+    if (initialStock && autoLoadedCodeRef.current !== initialStock.code) {
+      autoLoadedCodeRef.current = initialStock.code
+      handleSubmit({ stock: initialStock, frameworkId: 'auto', nlQuery: '', refDocIds: [] })
+    }
+  }, [initialStock?.code])
+
   if (universeState.loading) return <div className="space-y-6"><PageHeader /><LoadingBlock text="股票池数据加载中…" /></div>
   if (universeState.error) return <div className="space-y-6"><PageHeader /><ErrorBlock error={universeState.error} onRetry={universeState.reload} /></div>
 
@@ -555,6 +629,8 @@ export default function ResearchPage() {
         onRefreshKB={() => setKbVersion((v) => v + 1)}
         docs={docs}
         onAddDoc={() => setKbVersion((v) => v + 1)}
+        initialStock={initialStock}
+        runCandidates={runCandidates}
       />
 
       {/* 报告输出 */}

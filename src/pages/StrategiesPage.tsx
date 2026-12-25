@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   AlertTriangle,
@@ -29,6 +29,7 @@ import {
 import { StrategyDebugger, LazyLoader } from '@/components/LazyComponents'
 import { DSLEditor } from '@/components/LazyComponents'
 import { parseStrategyNL, type ParseResult } from '@/lib/api'
+import { getTeamState, subscribeTeamState } from '@/lib/teamStateStore'
 import type { ExperimentRun, Strategy, StrategyCondition, StrategyKind } from '@/lib/types'
 
 // ── 条件可读翻译 ──────────────────────────────────────────────
@@ -174,7 +175,9 @@ const SEED_STRATEGIES: SeedStrategy[] = [
 
 export default function StrategiesPage() {
   const [searchParams] = useSearchParams()
-  const runId = searchParams.get('runId')
+  const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
+  const isDeveloper = teamState.role === 'developer'
+  const runId = isDeveloper ? null : searchParams.get('runId')
   const [strategies, setStrategies] = useState<Strategy[]>(() => getDB().strategies)
   const [run, setRun] = useState<ExperimentRun | null>(() => (runId ? getRun(runId) : null))
   const [nlText, setNlText] = useState('')
@@ -308,14 +311,16 @@ export default function StrategiesPage() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
           <Layers className="h-6 w-6 text-amber-500" />
-          策略池
+          {isDeveloper ? '策略与 DSL 实验室' : '策略池'}
         </h1>
         <p className="mt-1 text-sm text-gray-500">
-          用自然语言描述选股思路，解析为结构化条件后确认保存，与社区共建的策略一起驱动选股。
+          {isDeveloper
+            ? '研发视角：通过 DSL 可视化编辑器与条件调试器打磨规则、导出 YAML，完成后交由研究团队使用。'
+            : '用自然语言描述选股思路，解析为结构化条件后确认保存，与团队策略一起驱动组合筛选。'}
         </p>
-        {run && (
+        {!isDeveloper && run && (
           <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-700">
-            V2 Run #{run.id.slice(-6)} · {run.status}
+            当前研究任务 #{run.id.slice(-6)} · {run.status}
             <span className="text-amber-500">「{run.originalQuery.raw}」</span>
             {run.status === 'draft' ? '· 策略变化将同步固化到 Run 快照' : '· 配置已冻结（ready 后修改需新建 Run）'}
           </p>
@@ -572,11 +577,13 @@ export default function StrategiesPage() {
           />
         </div>
       )}
-      {/* DSL 编辑器 */}
-      <LazyLoader><DSLEditor /></LazyLoader>
-
-      {/* 策略调试器 */}
-      <LazyLoader><StrategyDebugger /></LazyLoader>
+      {/* DSL 编辑器与策略调试器：仅在研发视角展示，避免在研究视角造成重复入口与底层噪音 */}
+      {isDeveloper && (
+        <>
+          <LazyLoader><DSLEditor /></LazyLoader>
+          <LazyLoader><StrategyDebugger /></LazyLoader>
+        </>
+      )}
     </div>
   )
 }

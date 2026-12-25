@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import {
   AlertTriangle,
+  ArrowUpRight,
   CheckCircle2,
   Layers,
   ListChecks,
@@ -77,6 +78,7 @@ function RunWorkbench({ runId }: { runId: string }) {
   const [savedName, setSavedName] = useState<string | null>(null)
   const [listName, setListName] = useState('')
   const [proposalSubmitted, setProposalSubmitted] = useState(false)
+  const autoScreenedRef = useRef<string | null>(null)
 
   // 记住当前活跃研究任务，跨页面切换保持上下文连续
   useEffect(() => {
@@ -129,6 +131,21 @@ function RunWorkbench({ runId }: { runId: string }) {
     reasons: c.inclusionReasons ?? c.strategyMatches ?? [],
   }))
   const canRun = run !== null && selectedStrategyIds.length >= 1 && !loading
+
+  // 从首页 NL 快捷指令进入且策略快照已就绪时，自动触发一次筛选，免去用户多点一步空屏
+  useEffect(() => {
+    if (
+      run &&
+      run.status === 'ready' &&
+      !snapshot &&
+      selectedStrategyIds.length >= 1 &&
+      !loading &&
+      autoScreenedRef.current !== runId
+    ) {
+      autoScreenedRef.current = runId
+      void handleRun()
+    }
+  }, [run?.status, runId, selectedStrategyIds.length, snapshot, loading])
 
   const handleRun = async () => {
     if (!run || selectedStrategyIds.length === 0) return
@@ -456,9 +473,19 @@ function RunWorkbench({ runId }: { runId: string }) {
                         <span className="font-mono text-xs tabular-nums text-gray-400">#{i + 1}</span>
                         <span className="text-base font-semibold text-gray-900">{item.name}</span>
                         <span className="font-mono tabular-nums text-sm text-gray-400">{item.code}</span>
-                        <Badge variant="outline" className="ml-auto border-cyan-500/30 bg-amber-100 font-mono tabular-nums text-amber-500">
-                          {item.reasons.length} 条原因
-                        </Badge>
+                        <div className="ml-auto flex items-center gap-2">
+                          <Badge variant="outline" className="border-cyan-500/30 bg-amber-100 font-mono tabular-nums text-amber-500">
+                            {item.reasons.length} 条原因
+                          </Badge>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/research?code=${item.code}&runId=${runId}`)}
+                            className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50/80 px-2 py-0.5 text-xs font-medium text-[#175CD3] transition-colors hover:bg-blue-100"
+                          >
+                            深度投研
+                            <ArrowUpRight className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
                       <ul className="mt-3 flex flex-col gap-1.5 border-t border-gray-200/80 pt-3">
                         {item.reasons.map((r, j) => (
