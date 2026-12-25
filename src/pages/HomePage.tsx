@@ -57,7 +57,7 @@ import {
   requestNotificationPermission,
   markAlertsRead,
 } from '@/lib/alerts'
-import { addToWatchlist, getDB, subscribeDB } from '@/lib/store'
+import { getDB, subscribeDB, updateDB } from '@/lib/store'
 import {
   getTeamState,
   setActiveRunId,
@@ -235,16 +235,23 @@ export default function HomePage() {
     db.holdings.length > 0
       ? db.holdings.slice(0, 6).map((h) => {
           const live = stockByCode.get(h.code)
-          const price = live?.price ?? h.costPrice
-          const retPct = h.costPrice > 0 ? ((price - h.costPrice) / h.costPrice) * 100 : 0
+          const price = live?.price ?? h.cost
+          const retPct = h.cost > 0 ? ((price - h.cost) / h.cost) * 100 : 0
           const mv = price * h.shares
+          const totalMv = Math.max(
+            1,
+            db.holdings.reduce(
+              (s, x) => s + (stockByCode.get(x.code)?.price ?? x.cost) * x.shares,
+              0,
+            ),
+          )
           return {
             code: h.code,
             name: h.name,
             metricLabel: `${h.shares}股`,
             price,
             changePct: retPct,
-            weightRatio: Math.min(1, mv / Math.max(1, db.holdings.reduce((s, x) => s + (stockByCode.get(x.code)?.price ?? x.costPrice) * x.shares, 0))),
+            weightRatio: Math.min(1, mv / totalMv),
             weightText: `${fmtNum(mv / 10000, 1)}万`,
           }
         })
@@ -314,7 +321,20 @@ export default function HomePage() {
       toast.info('暂无自选清单，请前往自选持仓页创建')
       return
     }
-    addToWatchlist(targetWl.id, { code: stock.code, name: stock.name, addedPrice: stock.price })
+    if (targetWl.items.some((item) => item.code === stock.code)) {
+      toast.info(`${stock.name} 已在「${targetWl.name}」中`)
+      return
+    }
+    updateDB((draft) => {
+      const wl = draft.watchlists.find((w) => w.id === targetWl.id)
+      if (wl && !wl.items.some((i) => i.code === stock.code)) {
+        wl.items.unshift({
+          code: stock.code,
+          name: stock.name,
+          reasons: [`AI综合分 ${stock.aiScore}`],
+        })
+      }
+    })
     toast.success(`已将 ${stock.name} (${stock.code}) 加入「${targetWl.name}」`)
   }
 
