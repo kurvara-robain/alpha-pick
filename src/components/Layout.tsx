@@ -282,7 +282,7 @@ export default function Layout() {
                   to={target}
                   end={item.to === '/'}
                   className={cn(
-                    'flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[12px] font-medium transition-colors',
+                    'flex h-full shrink-0 items-center whitespace-nowrap px-2 text-[12px] font-medium transition-colors',
                     active
                       ? 'border-b-2 border-[#3B82F6] text-[#F4F4F5]'
                       : 'text-[#A1A1AA] hover:text-[#F4F4F5]',
@@ -351,12 +351,12 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="hidden h-7 w-44 items-center justify-between rounded-[4px] border border-white/[0.08] bg-[#181A1F] px-2 text-[11px] text-[#71717A] transition-colors hover:border-white/[0.16] hover:text-[#A1A1AA] lg:flex"
+              className="hidden h-7 w-36 items-center justify-between rounded-[4px] border border-white/[0.08] bg-[#181A1F] px-2 text-[11px] text-[#71717A] transition-colors hover:border-white/[0.16] hover:text-[#A1A1AA] xl:flex"
               title="打开全局命令搜索 (Cmd/Ctrl + K)"
             >
-              <span className="inline-flex items-center gap-1.5 truncate">
+              <span className="inline-flex items-center gap-1 truncate">
                 <Search className="h-3 w-3" />
-                搜索股票 / 模块…
+                搜索…
               </span>
               <kbd className="rounded-[3px] border border-white/[0.08] bg-[#111215] px-1 font-mono text-[10px]">
                 ⌘K
