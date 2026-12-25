@@ -15,11 +15,13 @@ import {
   FileText,
   Layers,
   Search,
+  Send,
   Shield,
   Sparkles,
   Target,
   X,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -46,6 +48,7 @@ import {
 import UploadDialog from '@/components/UploadDialog'
 import MarkdownRenderer from '@/components/MarkdownRenderer'
 import { AgentGraph, LazyLoader } from '@/components/LazyComponents'
+import { submitProposal } from '@/lib/teamStateStore'
 
 // ═══════════════════════════════════════════════════════════════
 // 复用小组件
@@ -416,6 +419,7 @@ export default function ResearchPage() {
   const [running, setRunning] = useState(false)
   const [refDocs, setRefDocs] = useState<ResearchDocument[]>([])
   const [kbVersion, setKbVersion] = useState(0)
+  const [submittedCode, setSubmittedCode] = useState<string | null>(null)
 
   // kbVersion 触发重新渲染；文档存储读取器提供最新列表。
   void kbVersion
@@ -518,6 +522,7 @@ export default function ResearchPage() {
       }
       const narrative = generateNarrativeSummary(params.nlQuery || `${params.stock.name} 综合投研分析`, r, kbContext)
       setNarrativeReport(narrative)
+      setSubmittedCode(null)
 
       setRunning(false)
     }, 50)
@@ -569,12 +574,44 @@ export default function ResearchPage() {
                   </div>
                 )}
               </div>
-              <div className="text-center">
-                <div className={`text-4xl font-bold tabular-nums ${scoreColor(report.overallScore)}`}>{report.overallScore}</div>
-                <div className="text-xs text-gray-400">综合评分 / 100</div>
-                <Badge variant="outline" className={`mt-1.5 ${report.overallScore >= 80 ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : report.overallScore >= 60 ? 'border-amber-400 bg-amber-50 text-amber-700' : report.overallScore >= 40 ? 'border-orange-400 bg-orange-50 text-orange-700' : 'border-rose-400 bg-rose-50 text-rose-700'}`}>
-                  {report.overallScore >= 80 ? '强烈推荐' : report.overallScore >= 60 ? '推荐' : report.overallScore >= 40 ? '中性偏谨慎' : '回避'}
-                </Badge>
+              <div className="flex flex-col items-end gap-2">
+                <div className="text-center">
+                  <div className={`text-4xl font-bold tabular-nums ${scoreColor(report.overallScore)}`}>{report.overallScore}</div>
+                  <div className="text-xs text-gray-400">综合评分 / 100</div>
+                  <Badge variant="outline" className={`mt-1.5 ${report.overallScore >= 80 ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : report.overallScore >= 60 ? 'border-amber-400 bg-amber-50 text-amber-700' : report.overallScore >= 40 ? 'border-orange-400 bg-orange-50 text-orange-700' : 'border-rose-400 bg-rose-50 text-rose-700'}`}>
+                    {report.overallScore >= 80 ? '强烈推荐' : report.overallScore >= 60 ? '推荐' : report.overallScore >= 40 ? '中性偏谨慎' : '回避'}
+                  </Badge>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={submittedCode === report.stockCode}
+                  onClick={() => {
+                    const liveStock = (universeState.data ?? []).find((u) => u.code === report.stockCode)
+                    submitProposal({
+                      title: `${report.stockName}（${report.stockCode}）${report.framework.institution}深度研报`,
+                      kind: 'research',
+                      author: '研究员（本地）',
+                      summary: `综合评分 ${report.overallScore}/100，估值 PE ${report.valuation.peCurrent?.toFixed(1) ?? '亏损'}，识别 ${report.risks.filter((x) => x.level === '高').length} 项高风险与 ${report.catalysts.length} 项催化。`,
+                      stockCode: report.stockCode,
+                      stockName: report.stockName,
+                      evidenceCount: report.projectId ? getEvidence(report.projectId).length : report.dimensions.length,
+                      candidates: [
+                        {
+                          code: report.stockCode,
+                          name: report.stockName,
+                          benchmarkPrice: liveStock?.price ?? 0,
+                        },
+                      ],
+                    })
+                    setSubmittedCode(report.stockCode)
+                    toast.success(`已将「${report.stockName}」研报提交至管理视角看板`)
+                  }}
+                  className="h-7 border-amber-300 text-xs text-amber-700 hover:bg-amber-50"
+                >
+                  <Send className="mr-1 h-3 w-3" />
+                  {submittedCode === report.stockCode ? '已提交管理看板' : '提交投研提案'}
+                </Button>
               </div>
             </div>
           </div>

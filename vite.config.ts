@@ -137,12 +137,73 @@ function alphamindSync(): Plugin {
   }
 }
 
+// 本地团队协作状态中间件：持久化到 .runtime/team-state.json（原子写入，不污染 Git）
+function teamStateApi(): Plugin {
+  const DIR = path.resolve(__dirname, ".runtime")
+  const FILE = path.join(DIR, "team-state.json")
+  const TMP = `${FILE}.tmp`
+  const MAX_BODY = 2 * 1024 * 1024
+  const json = (res: import("node:http").ServerResponse, status: number, body: unknown) => {
+    res.statusCode = status
+    res.setHeader("Content-Type", "application/json; charset=utf-8")
+    res.end(JSON.stringify(body))
+  }
+  const installMiddleware = (server: { middlewares: import("vite").ViteDevServer["middlewares"] }) => {
+    server.middlewares.use((req, res, next) => {
+      if (req.url?.split("?")[0] !== "/api/team-state") return next()
+      if (req.method === "GET") {
+        try {
+          res.statusCode = 200
+          res.setHeader("Content-Type", "application/json; charset=utf-8")
+          res.end(fs.readFileSync(FILE, "utf8"))
+        } catch {
+          json(res, 200, { ok: true, empty: true })
+        }
+        return
+      }
+      if (req.method !== "POST") return next()
+      const chunks: Buffer[] = []
+      let size = 0
+      req.on("data", (c: Buffer) => {
+        size += c.length
+        if (size > MAX_BODY && !res.headersSent) {
+          json(res, 413, { ok: false, error: "body too large" })
+          req.destroy()
+          return
+        }
+        chunks.push(c)
+      })
+      req.on("end", () => {
+        if (res.headersSent) return
+        try {
+          const body = JSON.parse(Buffer.concat(chunks).toString("utf8"))
+          if (typeof body !== "object" || body === null) {
+            json(res, 400, { ok: false, error: "invalid team-state payload" })
+            return
+          }
+          fs.mkdirSync(DIR, { recursive: true })
+          fs.writeFileSync(TMP, JSON.stringify(body, null, 2))
+          fs.renameSync(TMP, FILE)
+          json(res, 200, { ok: true })
+        } catch {
+          json(res, 400, { ok: false, error: "invalid JSON body" })
+        }
+      })
+    })
+  }
+  return {
+    name: "alphamind-team-state",
+    configureServer: installMiddleware,
+    configurePreviewServer: installMiddleware,
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
   // Replaced by runtimePublicAssets() to avoid eagerly indexing qlib_data.
   publicDir: false,
-  plugins: [runtimePublicAssets(), inspectAttr(), react(), alphamindSync(), refreshApi(), taskApi()],
+  plugins: [runtimePublicAssets(), inspectAttr(), react(), alphamindSync(), teamStateApi(), refreshApi(), taskApi()],
   server: {
     port: 7200,
     watch: {

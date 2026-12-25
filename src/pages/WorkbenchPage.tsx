@@ -12,8 +12,10 @@ import {
   ListChecks,
   Play,
   Save,
+  Send,
   SlidersHorizontal,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -35,6 +37,8 @@ import {
 import type { ExperimentRun, StrategyCondition, WatchItem, WatchList } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { PortfolioRisk, LazyLoader } from '@/components/LazyComponents'
+import { loadUniverse } from '@/lib/marketData'
+import { submitProposal } from '@/lib/teamStateStore'
 
 /** 有方向语义的因子字段：asc = 反转型（值小好，买跌），desc = 动量型（值大好，追涨） */
 const DIRECTIONAL_FACTOR_FIELDS = new Set(['mom20', 'mom60', 'ret5', 'sharpe20', 'pos60'])
@@ -72,6 +76,7 @@ function RunWorkbench({ runId }: { runId: string }) {
   const [runError, setRunError] = useState('')
   const [savedName, setSavedName] = useState<string | null>(null)
   const [listName, setListName] = useState('')
+  const [proposalSubmitted, setProposalSubmitted] = useState(false)
 
   // db 事件（服务落盘）驱动刷新
   useEffect(
@@ -189,6 +194,29 @@ function RunWorkbench({ runId }: { runId: string }) {
     })
     setSavedName(name)
     setListName('')
+  }
+
+  const handleSubmitToManager = async () => {
+    if (!run || !snapshot) return
+    const universe = await loadUniverse().catch(() => [])
+    const pxMap = new Map(universe.map((u) => [u.code, u.price]))
+    submitProposal({
+      title: `选股提案：${run.originalQuery.raw || `Run #${run.id.slice(-6)}`}`,
+      kind: 'run',
+      author: '研究员（本地）',
+      summary: `基准日 ${run.asOfDate}，共筛出 ${snapshot.candidates.length} 只标的（configHash ${run.configHash.slice(0, 8)}），已附完整入选归因。`,
+      runId: run.id,
+      candidateSnapshotId: snapshot.id,
+      configHash: run.configHash,
+      evidenceCount: Math.min(snapshot.candidates.length, 5),
+      candidates: snapshot.candidates.slice(0, 10).map((c) => ({
+        code: c.stockCode,
+        name: c.stockName,
+        benchmarkPrice: pxMap.get(c.stockCode) ?? 0,
+      })),
+    })
+    setProposalSubmitted(true)
+    toast.success('已提交投研提案，可切至「管理视角」审批或一键建模拟组合')
   }
 
   const statusLabel: Record<string, string> = {
@@ -347,18 +375,30 @@ function RunWorkbench({ runId }: { runId: string }) {
             </div>
 
             {run.status === 'screened' && snapshot && (
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-300">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
                 <span>
                   候选快照 {snapshot.id.slice(-6)} 已创建（独立于备选清单），configHash 与 Run 一致。
                 </span>
-                <Button
-                  size="sm"
-                  onClick={() => navigate(`/backtest?runId=${runId}`)}
-                  className="ml-auto shrink-0 border-emerald-500/40 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
-                >
-                  下一步：回测
-                </Button>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={proposalSubmitted}
+                    onClick={handleSubmitToManager}
+                    className="border-amber-400 bg-white text-amber-700 hover:bg-amber-50"
+                  >
+                    <Send className="mr-1 size-3.5" />
+                    {proposalSubmitted ? '已提交管理看板' : '提交投研提案'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => navigate(`/backtest?runId=${runId}`)}
+                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                  >
+                    下一步：回测
+                  </Button>
+                </div>
               </div>
             )}
 

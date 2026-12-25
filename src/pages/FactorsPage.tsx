@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // P3 因子实验室 v3 — 紧凑摘要卡片 + 详情抽屉 + 双视图
 // ─────────────────────────────────────────────────────────────
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   Check,
@@ -27,17 +27,20 @@ import type { FactorResearch } from '@/lib/marketData'
 import { loadFactorResearch } from '@/lib/marketData'
 import { useAsync } from '@/lib/useAsync'
 import { FactorDiagnostics, LazyLoader, FactorExpressionEditor, DiscoveredFactors } from '@/components/LazyComponents'
+import { getFactorPublishStatus, getTeamState, subscribeTeamState } from '@/lib/teamStateStore'
 
 // ═══════════════════════════════════════════════════════════════
 // 紧凑摘要卡片
 // ═══════════════════════════════════════════════════════════════
 function FactorCard({
   factor,
+  publishStatus,
   isSelected,
   onToggle,
   onDetail,
 }: {
   factor: Factor
+  publishStatus: 'lab' | 'published'
   isSelected: boolean
   onToggle: () => void
   onDetail: () => void
@@ -59,6 +62,17 @@ function FactorCard({
           <p className="text-[10px] text-gray-400 font-mono truncate">{factor.id}</p>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          <Badge
+            variant="outline"
+            className={cn(
+              'text-[9px] px-1.5 py-0',
+              publishStatus === 'published'
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                : 'border-violet-300 bg-violet-50 text-violet-700',
+            )}
+          >
+            {publishStatus === 'published' ? '已上架' : 'Lab'}
+          </Badge>
           <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-gray-300 text-gray-500">{factor.category}</Badge>
           <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-gray-300 text-gray-400">{factor.origin}</Badge>
         </div>
@@ -266,6 +280,7 @@ export default function FactorsPage() {
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
   const [activeTab, setActiveTab] = useState<'library' | 'mining' | 'diagnostics'>('library')
   const [detailFactor, setDetailFactor] = useState<Factor | null>(null)
+  const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
 
   const db = getDB()
   const factors = useMemo(() => {
@@ -399,6 +414,7 @@ export default function FactorsPage() {
             <FactorCard
               key={f.id}
               factor={f}
+              publishStatus={getFactorPublishStatus(f.id, f.source, teamState).status}
               isSelected={pool.includes(f.id)}
               onToggle={() => toggle(f.id)}
               onDetail={() => setDetailFactor(f)}

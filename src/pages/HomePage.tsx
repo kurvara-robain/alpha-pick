@@ -1,7 +1,8 @@
 // V1.0 Investment Cockpit — minimal bootstrap
-import { useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router'
-import { BrainCircuit, Database, Gauge, LayoutList, LineChart, Newspaper, Shield, Sparkles, TrendingUp, Bell } from 'lucide-react'
+import { BrainCircuit, CheckCircle2, Database, Gauge, LayoutList, LineChart, Newspaper, Send, Shield, Sparkles, TrendingUp, Bell } from 'lucide-react'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -10,13 +11,16 @@ import { ErrorBlock, LoadingBlock } from '@/components/AsyncStatus'
 import { loadIndices, loadMeta, loadUniverse } from '@/lib/marketData'
 import { useAsync } from '@/lib/useAsync'
 import { fmtNum, fmtPct, pctColor } from '@/lib/format'
-import { createDraftRun } from '@/lib/experimentRun'
+import { createDraftRun, getCandidateSnapshot } from '@/lib/experimentRun'
 import { seedRunFromNL } from '@/lib/api'
 import { searchRoute, todayAsOfDate } from '@/lib/nlRouting'
 import { buildDataVersion } from '@/lib/versionMetadata'
 import { getPitContext, getActiveSnapshot } from '@/lib/dataSnapshotStore'
 import { getAlerts, checkSignalChanges, requestNotificationPermission, markAlertsRead } from '@/lib/alerts'
-import { useEffect } from 'react'
+import { getDB, subscribeDB } from '@/lib/store'
+import { getTeamState, submitProposal, subscribeTeamState } from '@/lib/teamStateStore'
+import ManagerCockpit from '@/components/cockpit/ManagerCockpit'
+import DeveloperCockpit from '@/components/cockpit/DeveloperCockpit'
 
 export default function HomePage() {
   const indicesState = useAsync(loadIndices)
@@ -26,6 +30,8 @@ export default function HomePage() {
   const [query, setQuery] = useState('')
   const [alerts, setAlerts] = useState(getAlerts())
   const [showAlerts, setShowAlerts] = useState(false)
+  const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
+  const db = useSyncExternalStore(subscribeDB, getDB)
 
   useEffect(() => {
     requestNotificationPermission()
@@ -39,10 +45,48 @@ export default function HomePage() {
   if (error) return <ErrorBlock error={error} onRetry={() => {}} />
 
   const indices = indicesState.data?.indices ?? []
+  const universe = universeState.data ?? []
   const dataVersion = metaState.data ? buildDataVersion(metaState.data) : null
   // 规则8/10：全局 PIT 基准 + 活动数据快照（新鲜度/覆盖率/失败数/同步状态/来源/快照ID）
   const pit = getPitContext()
   const snap = getActiveSnapshot()
+
+  // 三角色视角切换：默认研究视角；切到管理/研发视角时展示对应专属驾驶舱
+  if (teamState.role === 'manager') {
+    return <ManagerCockpit indices={indices} meta={metaState.data ?? null} universe={universe} />
+  }
+  if (teamState.role === 'developer') {
+    return <DeveloperCockpit meta={metaState.data ?? null} snap={snap} pit={pit} />
+  }
+
+  const recentRuns = [...(db.runs ?? [])].slice(-4).reverse()
+  const priceByCode = new Map(universe.map((u) => [u.code, u.price]))
+  const submittedRunIds = new Set(teamState.proposals.map((p) => p.runId).filter(Boolean))
+
+  const handleSubmitRunProposal = (run: (typeof recentRuns)[number]) => {
+    const cSnap = getCandidateSnapshot(run.id)
+    const cands = (cSnap?.candidates ?? []).slice(0, 10).map((c) => ({
+      code: c.stockCode,
+      name: c.stockName,
+      benchmarkPrice: priceByCode.get(c.stockCode) ?? 0,
+    }))
+    const bt = db.backtests.find((b) => (b as { runId?: string }).runId === run.id)
+    submitProposal({
+      title: `Run 提案：${run.originalQuery.raw || run.id.slice(-6)}`,
+      kind: 'run',
+      author: '研究员（本地）',
+      summary: `基准日 ${run.asOfDate} · 筛出 ${cSnap?.candidates.length ?? 0} 只候选标的${bt ? ` · 回测累计 ${fmtPct(bt.metrics.totalReturn)} / 回撤 ${fmtPct(bt.metrics.maxDrawdown)}` : ''}。`,
+      runId: run.id,
+      candidateSnapshotId: cSnap?.id,
+      configHash: run.configHash,
+      evidenceCount: (cSnap?.candidates.length ?? 0) > 0 ? 3 : 1,
+      backtestSummary: bt
+        ? { totalReturn: bt.metrics.totalReturn, maxDrawdown: bt.metrics.maxDrawdown, sharpe: bt.metrics.sharpe }
+        : undefined,
+      candidates: cands,
+    })
+    toast.success('已提交至管理视角投研看板')
+  }
 
   const handleSearch = () => {
     if (!query.trim()) return
@@ -121,6 +165,61 @@ export default function HomePage() {
           </button>
         ))}
       </div>
+
+      {/* 我的研究流转（研究员视角：一键提交成果给管理看板） */}
+      {recentRuns.length > 0 && (
+        <Card className="p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-gray-900">我的研究流转（最近 Run）</h3>
+            <span className="text-[11px] text-gray-400">完成筛选或回测后，可一键提交给「管理视角」审批</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {recentRuns.map((r) => {
+              const alreadySubmitted = submittedRunIds.has(r.id)
+              const canSubmit = r.status === 'screened' || r.status === 'completed'
+              return (
+                <div key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-semibold text-gray-900">
+                      {r.originalQuery.raw || `Run #${r.id.slice(-6)}`}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-2 text-[10px] text-gray-400">
+                      <span className="font-mono">#{r.id.slice(-6)}</span>
+                      <span>{r.status}</span>
+                      <span>asOf {r.asOfDate}</span>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => navigate(`/workbench?runId=${r.id}`)}
+                      className="h-6 px-2 text-[11px]"
+                    >
+                      打开
+                    </Button>
+                    {canSubmit && (
+                      alreadySubmitted ? (
+                        <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-[10px] text-emerald-700">
+                          <CheckCircle2 className="mr-0.5 h-3 w-3" />已提报
+                        </Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          onClick={() => handleSubmitRunProposal(r)}
+                          className="h-6 bg-amber-500 px-2 text-[11px] text-white hover:bg-amber-600"
+                        >
+                          <Send className="mr-1 h-3 w-3" />提报
+                        </Button>
+                      )
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+      )}
 
       {/* 指数快照 */}
       <Card className="p-4">

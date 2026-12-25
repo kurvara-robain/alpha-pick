@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { BrainCircuit, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Toaster } from '@/components/ui/sonner'
 import { getPitContext, setActivePit, subscribePit } from '@/lib/dataSnapshotStore'
+import { getTeamState, setActiveRole, subscribeTeamState, type TeamRole } from '@/lib/teamStateStore'
 
 interface NavGroup {
   label: string
@@ -51,6 +52,18 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
+const ROLE_OPTIONS: { key: TeamRole; label: string }[] = [
+  { key: 'manager', label: '管理视角' },
+  { key: 'researcher', label: '研究视角' },
+  { key: 'developer', label: '研发视角' },
+]
+
+const ROLE_HIGHLIGHT_GROUPS: Record<TeamRole, string[]> = {
+  manager: ['市场', '交易', '研究'],
+  researcher: ['选股', '研究', '我的'],
+  developer: ['选股', '研究'],
+}
+
 export default function Layout() {
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   const navRef = useRef<HTMLElement>(null)
@@ -58,6 +71,9 @@ export default function Layout() {
   const menuItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({})
   const { pathname } = useLocation()
   const [pitTick, setPitTick] = useState(0)
+  const teamState = useSyncExternalStore(subscribeTeamState, getTeamState)
+  const activeRole = teamState.role
+  const highlightedGroups = ROLE_HIGHLIGHT_GROUPS[activeRole]
 
   useEffect(() => subscribePit(() => setPitTick((t) => t + 1)), [])
   void pitTick
@@ -147,6 +163,7 @@ export default function Layout() {
           <nav ref={navRef} className="flex h-full items-center">
             {NAV_GROUPS.map((group) => {
               const isOpen = openGroup === group.label
+              const isRoleFocus = highlightedGroups.includes(group.label)
               return (
                 <div key={group.label} className="relative h-full">
                   {group.items.length === 1 ? (
@@ -162,6 +179,7 @@ export default function Layout() {
                       }
                     >
                       {group.label}
+                      {isRoleFocus && <span className="h-1 w-1 rounded-full bg-amber-400/80" />}
                     </NavLink>
                   ) : (
                     <>
@@ -179,6 +197,7 @@ export default function Layout() {
                         aria-expanded={isOpen}
                       >
                         {group.label}
+                        {isRoleFocus && <span className="h-1 w-1 rounded-full bg-amber-400/80" />}
                         <svg className={cn('h-3 w-3 opacity-50 transition-transform', isOpen && 'rotate-180')} viewBox="0 0 10 6"><path d="M0 0l5 6 5-6z" fill="currentColor" /></svg>
                       </button>
                       {isOpen && (
@@ -212,9 +231,30 @@ export default function Layout() {
             })}
           </nav>
 
-          {/* Right side */}
+          {/* Right side: 三角色视角切换 + 日期 */}
           <div className="ml-auto flex items-center gap-3">
-            <span className="text-[10px] text-gray-500">
+            <div
+              className="flex items-center rounded-md border border-gray-700 bg-white/5 p-0.5"
+              role="group"
+              aria-label="团队角色视角切换"
+            >
+              {ROLE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setActiveRole(opt.key)}
+                  className={cn(
+                    'rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
+                    activeRole === opt.key
+                      ? 'bg-amber-500 text-[#1A1A2E]'
+                      : 'text-gray-400 hover:text-gray-200',
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <span className="hidden text-[10px] text-gray-500 sm:inline">
               {new Date().toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric' })}
             </span>
           </div>

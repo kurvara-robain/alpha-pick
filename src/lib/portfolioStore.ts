@@ -241,6 +241,103 @@ export function createPaperPortfolioFromCandidate(
   return portfolio
 }
 
+/**
+ * 从任意股票列表（如投研提案/个股研报）创建等权模拟组合。
+ * 复用与 createPaperPortfolioFromCandidate 相同的滑点/佣金口径，纳入同一 V2 模拟账本。
+ */
+export function createPaperPortfolioFromStocks(
+  name: string,
+  stocks: { code: string; name: string }[],
+  initialCapital: number,
+  priceMap: PriceSource,
+  runId?: string,
+): PaperPortfolio {
+  if (!initialCapital || initialCapital <= 0) {
+    throw new Error('[portfolioStore] 初始资金必须为正数')
+  }
+  if (stocks.length === 0) {
+    throw new Error('[portfolioStore] 股票列表为空，无法建仓')
+  }
+  const now = new Date().toISOString()
+  const portfolioId = `pf-${uid()}`
+  const positions: PortfolioPosition[] = []
+  const orders: PortfolioOrder[] = []
+  let cash = initialCapital
+  const budget = initialCapital / stocks.length
+
+  for (const s of stocks) {
+    const price = lookupPrice(priceMap, s.code)
+    if (price === undefined || price <= 0) continue
+    const fillPrice = price * (1 + CONFIG.SLIPPAGE_RATE)
+    let shares = Math.floor(budget / fillPrice)
+    let totalCost = 0
+    for (; shares > 0; shares--) {
+      const gross = fillPrice * shares
+      const commission = Math.max(CONFIG.MIN_COMMISSION, gross * CONFIG.COMMISSION_RATE)
+      totalCost = gross + commission
+      if (totalCost <= budget) break
+    }
+    if (shares <= 0) continue
+    const gross = fillPrice * shares
+    const commission = Math.max(CONFIG.MIN_COMMISSION, gross * CONFIG.COMMISSION_RATE)
+    totalCost = gross + commission
+    cash -= totalCost
+    positions.push({
+      id: `pos-${uid()}`,
+      code: s.code,
+      name: s.name,
+      shares,
+      avgCost: fillPrice,
+      currentPrice: price,
+      addedAt: now,
+      realizedPnL: 0,
+    })
+    orders.push({
+      id: `ord-${uid()}`,
+      portfolioId,
+      code: s.code,
+      name: s.name,
+      side: 'buy',
+      price,
+      filledPrice: fillPrice,
+      quantity: shares,
+      status: 'filled',
+      fees: {
+        commission,
+        stampTax: 0,
+        slippage: gross - price * shares,
+        total: commission + (gross - price * shares),
+      },
+      createdAt: now,
+    })
+  }
+
+  if (positions.length === 0) {
+    throw new Error('[portfolioStore] 无法为提案股票建仓（无可用行情价格）')
+  }
+
+  const positionValue = positions.reduce(
+    (sum, p) => sum + (p.currentPrice ?? p.avgCost) * p.shares,
+    0,
+  )
+  const portfolio: PaperPortfolio = {
+    id: portfolioId,
+    name: name.trim() || `提案组合 ${now.slice(0, 10)}`,
+    runId,
+    candidateSnapshotId: `proposal-${portfolioId}`,
+    asOfDate: now.slice(0, 10),
+    createdAt: now,
+    positions,
+    orders,
+    cash: Math.max(0, cash),
+    initialCapital,
+    totalValue: Math.max(0, cash) + positionValue,
+    realizedPnL: 0,
+  }
+  saveList([...parseList(readRaw()), portfolio])
+  return portfolio
+}
+
 // ── 交易 ─────────────────────────────────────────────────────
 
 /** 按订单历史推导 T+1 锁定股数：当日买入成交 - 当日卖出成交 */

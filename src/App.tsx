@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import ErrorBoundary from './components/ErrorBoundary'
 import { mergeCollectedFactors } from './lib/store'
+import { hydrateTeamStateFromServer } from './lib/teamStateStore'
 import MarketPage from './pages/MarketPage'
 import HomePage from './pages/HomePage'
 import StrategiesPage from './pages/StrategiesPage'
@@ -19,7 +20,10 @@ import ZettarancPage from './pages/ZettarancPage'
 import MyStocksPage from './pages/MyStocksPage'
 
 export default function App() {
-  useEffect(() => { void mergeCollectedFactors() }, [])
+  useEffect(() => {
+    void mergeCollectedFactors()
+    void hydrateTeamStateFromServer()
+  }, [])
 
   return (
     <ErrorBoundary>
