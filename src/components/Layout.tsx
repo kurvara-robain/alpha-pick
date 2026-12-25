@@ -216,7 +216,7 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-[#F5F7FA] font-sans text-gray-900 antialiased">
       <header className={cn('sticky top-0 z-40 border-b-2 bg-[#101828] transition-colors', roleConfig.headerBorder)}>
-        <div className="mx-auto flex h-[54px] max-w-7xl items-center gap-2 px-4">
+        <div className="mx-auto flex h-[54px] max-w-7xl items-center gap-1.5 px-4">
           {/* Brand */}
           <Link to="/" className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-80">
             <span className="flex h-7 w-7 items-center justify-center rounded bg-amber-500">
@@ -268,7 +268,7 @@ export default function Layout() {
                   to={target}
                   end={item.to === '/'}
                   className={cn(
-                    'flex h-full shrink-0 items-center whitespace-nowrap px-3 text-xs font-medium transition-colors',
+                    'flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-xs font-medium transition-colors',
                     active
                       ? roleConfig.navActive
                       : 'text-gray-300 hover:bg-white/5 hover:text-white',
@@ -357,7 +357,7 @@ export default function Layout() {
               <HelpCircle className="h-3.5 w-3.5 text-amber-400" />
               指南
             </button>
-            <span className="hidden whitespace-nowrap text-[10px] text-gray-500 xl:inline">
+            <span className="hidden whitespace-nowrap text-[10px] text-gray-500 2xl:inline">
               {new Date().toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric' })}
             </span>
           </div>
