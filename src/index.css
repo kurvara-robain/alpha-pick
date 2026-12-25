@@ -2,61 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ═══════════════════════════════════════════════════════════════
-   AlphaMind OS — Linear × OpenBB × Koyfin Carbon-Black Design System
-   ═══════════════════════════════════════════════════════════════ */
 @layer base {
   :root {
-    --bg-canvas: #09090B;
-    --bg-panel: #111215;
-    --bg-elevated: #181A1F;
-    --bg-input: #1F2229;
-    --border-hairline: rgba(255, 255, 255, 0.06);
-    --border-strong: rgba(255, 255, 255, 0.14);
-    --text-primary: #F4F4F5;
-    --text-secondary: #A1A1AA;
-    --text-muted: #71717A;
-    --accent-brand: #3B82F6;
-    --semantic-up: #10B981;
-    --semantic-down: #F43F5E;
-    --semantic-warn: #F59E0B;
-
-    /* Shadcn / Radix Dark Carbon Tokens */
-    --background: 240 10% 4%;
-    --foreground: 240 5% 96%;
-    --card: 225 11% 7%;
-    --card-foreground: 240 5% 96%;
-    --popover: 222 14% 14%;
-    --popover-foreground: 240 5% 96%;
-    --primary: 217 91% 60%;
+    --background: 210 20% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 80% 46%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 223 13% 11%;
-    --secondary-foreground: 240 5% 96%;
-    --muted: 223 13% 11%;
-    --muted-foreground: 240 4% 46%;
-    --accent: 223 13% 11%;
-    --accent-foreground: 240 5% 96%;
-    --destructive: 350 89% 60%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 240 4% 16%;
-    --input: 222 14% 14%;
-    --ring: 217 91% 60%;
-    --radius: 0.25rem;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 80% 46%;
+    --radius: 0.375rem;
   }
 
   * {
-    border-color: var(--border-hairline);
+    @apply border-border;
   }
 
   html,
   body {
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
-    font-family: "Inter", "Geist", "PingFang SC", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+    background-color: #F5F7FA;
+    color: #101828;
+    font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 14px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   code,
@@ -64,265 +46,32 @@
   .font-mono,
   table td,
   table th {
-    font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
   }
+}
 
-  /* 精致暗黑滚动条 */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+/* 舒适高可读表格（浅色机构投研风格） */
+@layer components {
+  .bloomberg-table {
+    @apply w-full text-xs;
   }
-  ::-webkit-scrollbar-track {
-    background: #09090B;
+  .bloomberg-table th {
+    @apply border-b border-gray-200 bg-gray-50 px-2.5 py-2 text-left font-semibold text-gray-600 uppercase tracking-wide;
   }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.12);
-    border-radius: 3px;
+  .bloomberg-table td {
+    @apply border-b border-gray-100 px-2.5 py-2 font-mono tabular-nums text-gray-900;
   }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.24);
+  .bloomberg-table tr:hover td {
+    @apply bg-blue-50/40;
   }
-}
 
-/* ── 机构级暗黑终端全局语义桥接（零白块、发丝线、微缩圆角、无重阴影） ── */
-.terminal-dark {
-  background-color: #09090B;
-  color: #F4F4F5;
-}
-
-.terminal-dark .bg-white,
-.terminal-dark .bg-white\/90,
-.terminal-dark .bg-white\/85,
-.terminal-dark .bg-white\/80,
-.terminal-dark .bg-white\/70,
-.terminal-dark .bg-white\/40 {
-  background-color: #111215 !important;
-}
-
-.terminal-dark .bg-gray-50,
-.terminal-dark .bg-gray-50\/50,
-.terminal-dark .bg-gray-50\/30,
-.terminal-dark .bg-\[\#F5F7FA\],
-.terminal-dark .bg-gray-100,
-.terminal-dark .bg-gray-100\/50 {
-  background-color: #181A1F !important;
-}
-
-.terminal-dark input,
-.terminal-dark textarea,
-.terminal-dark select {
-  background-color: #1F2229 !important;
-  color: #F4F4F5 !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  border-radius: 4px !important;
-}
-
-.terminal-dark input:focus,
-.terminal-dark textarea:focus,
-.terminal-dark select:focus {
-  border-color: rgba(59, 130, 246, 0.65) !important;
-  outline: none !important;
-}
-
-.terminal-dark input::placeholder,
-.terminal-dark textarea::placeholder {
-  color: #71717A !important;
-}
-
-/* 边框发丝线化 + 去重阴影 */
-.terminal-dark .border-gray-200,
-.terminal-dark .border-gray-200\/80,
-.terminal-dark .border-gray-200\/60,
-.terminal-dark .border-gray-100,
-.terminal-dark .border-gray-300,
-.terminal-dark .border-gray-300\/80,
-.terminal-dark .border-black\/5 {
-  border-color: rgba(255, 255, 255, 0.06) !important;
-}
-
-.terminal-dark .shadow-sm,
-.terminal-dark .shadow,
-.terminal-dark .shadow-md,
-.terminal-dark .shadow-lg,
-.terminal-dark .shadow-xl,
-.terminal-dark .shadow-2xl {
-  box-shadow: none !important;
-}
-
-/* 圆角收紧：主面板 4-6px，按钮/输入 4px */
-.terminal-dark .rounded-xl {
-  border-radius: 6px !important;
-}
-.terminal-dark .rounded-lg {
-  border-radius: 5px !important;
-}
-.terminal-dark .rounded-md {
-  border-radius: 4px !important;
-}
-
-/* 文字层级：90% 中性灰白 */
-.terminal-dark .text-gray-900 {
-  color: #F4F4F5 !important;
-}
-.terminal-dark .text-gray-800,
-.terminal-dark .text-gray-700 {
-  color: #D4D4D8 !important;
-}
-.terminal-dark .text-gray-600,
-.terminal-dark .text-gray-500 {
-  color: #A1A1AA !important;
-}
-.terminal-dark .text-gray-400,
-.terminal-dark .text-gray-300 {
-  color: #71717A !important;
-}
-
-/* 浅色语义条转暗黑半透明玻璃态 */
-.terminal-dark .bg-amber-50,
-.terminal-dark .bg-amber-50\/80,
-.terminal-dark .bg-amber-50\/70,
-.terminal-dark .bg-amber-50\/50,
-.terminal-dark .bg-amber-100 {
-  background-color: rgba(245, 158, 11, 0.10) !important;
-}
-.terminal-dark .border-amber-200,
-.terminal-dark .border-amber-300,
-.terminal-dark .border-amber-400 {
-  border-color: rgba(245, 158, 11, 0.28) !important;
-}
-.terminal-dark .text-amber-900,
-.terminal-dark .text-amber-800,
-.terminal-dark .text-amber-700 {
-  color: #FCD34D !important;
-}
-
-.terminal-dark .bg-emerald-50,
-.terminal-dark .bg-emerald-50\/70 {
-  background-color: rgba(16, 185, 129, 0.10) !important;
-}
-.terminal-dark .border-emerald-200,
-.terminal-dark .border-emerald-300 {
-  border-color: rgba(16, 185, 129, 0.28) !important;
-}
-.terminal-dark .text-emerald-900,
-.terminal-dark .text-emerald-800,
-.terminal-dark .text-emerald-700,
-.terminal-dark .text-emerald-600 {
-  color: #34D399 !important;
-}
-
-.terminal-dark .bg-rose-50 {
-  background-color: rgba(244, 63, 94, 0.10) !important;
-}
-.terminal-dark .border-rose-200,
-.terminal-dark .border-rose-300 {
-  border-color: rgba(244, 63, 94, 0.28) !important;
-}
-.terminal-dark .text-rose-900,
-.terminal-dark .text-rose-800,
-.terminal-dark .text-rose-700,
-.terminal-dark .text-rose-600 {
-  color: #FB7185 !important;
-}
-
-.terminal-dark .bg-blue-50,
-.terminal-dark .bg-cyan-50,
-.terminal-dark .bg-cyan-50\/70 {
-  background-color: rgba(59, 130, 246, 0.12) !important;
-}
-.terminal-dark .border-blue-200,
-.terminal-dark .border-blue-300,
-.terminal-dark .border-cyan-200,
-.terminal-dark .border-cyan-300 {
-  border-color: rgba(59, 130, 246, 0.30) !important;
-}
-.terminal-dark .text-blue-900,
-.terminal-dark .text-blue-800,
-.terminal-dark .text-blue-700,
-.terminal-dark .text-cyan-900,
-.terminal-dark .text-cyan-800,
-.terminal-dark .text-cyan-700 {
-  color: #93C5FD !important;
-}
-
-.terminal-dark .bg-violet-50 {
-  background-color: rgba(139, 92, 246, 0.12) !important;
-}
-.terminal-dark .border-violet-200,
-.terminal-dark .border-violet-300 {
-  border-color: rgba(139, 92, 246, 0.30) !important;
-}
-.terminal-dark .text-violet-700,
-.terminal-dark .text-violet-600 {
-  color: #C4B5FD !important;
-}
-
-/* 统一主操作强调色为单一冷色冰蓝 #3B82F6 */
-.terminal-dark .bg-\[\#175CD3\],
-.terminal-dark .bg-blue-600 {
-  background-color: #3B82F6 !important;
-  color: #FFFFFF !important;
-}
-.terminal-dark .bg-\[\#175CD3\]:hover,
-.terminal-dark .bg-blue-600:hover {
-  background-color: #2563EB !important;
-}
-.terminal-dark .text-\[\#175CD3\] {
-  color: #60A5FA !important;
-}
-
-/* ── 中文高分屏可读性字号阶梯（告别 10px/11px 眯眼小字） ── */
-.terminal-dark .text-\[9px\],
-.terminal-dark .text-\[10px\] {
-  font-size: 12px !important;
-  line-height: 1.45 !important;
-}
-.terminal-dark .text-\[11px\] {
-  font-size: 13px !important;
-  line-height: 1.5 !important;
-}
-.terminal-dark .text-xs {
-  font-size: 13.5px !important;
-  line-height: 1.55 !important;
-}
-.terminal-dark .text-sm {
-  font-size: 14.5px !important;
-  line-height: 1.55 !important;
-}
-.terminal-dark .text-base {
-  font-size: 16px !important;
-}
-.terminal-dark .text-lg {
-  font-size: 20px !important;
-}
-.terminal-dark .text-xl {
-  font-size: 24px !important;
-}
-
-/* 舒展高密度数据表格（38px 舒适行高 + 清晰中文可读性） */
-.terminal-dark table {
-  border-collapse: collapse;
-}
-.terminal-dark table thead th {
-  background-color: #181A1F;
-  color: #A1A1AA;
-  font-size: 12.5px;
-  font-weight: 500;
-  padding-top: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-.terminal-dark table tbody tr {
-  height: 38px;
-  transition: background-color 80ms ease;
-}
-.terminal-dark table tbody tr:hover {
-  background-color: #181A1F !important;
-}
-.terminal-dark table tbody td {
-  font-size: 13.5px;
-  padding-top: 7px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  .bb-card {
+    @apply rounded-lg border border-gray-200 bg-white;
+  }
+  .bb-card-header {
+    @apply border-b border-gray-200 bg-gray-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-600;
+  }
+  .bb-card-body {
+    @apply p-4;
+  }
 }

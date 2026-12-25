@@ -71,28 +71,27 @@ export default function CommandPalette({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 pt-[12vh]" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/35 pt-[12vh]" onClick={onClose}>
       <div
-        className="w-full max-w-[560px] overflow-hidden rounded-[6px] border border-white/[0.12] bg-[#111215]"
+        className="w-full max-w-[580px] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 搜索输入栏 */}
-        <div className="flex items-center gap-2 border-b border-white/[0.06] bg-[#181A1F] px-3 py-2.5">
-          <Search className="h-4 w-4 shrink-0 text-[#71717A]" />
+        <div className="flex items-center gap-2 border-b border-gray-200 bg-gray-50 px-3.5 py-3">
+          <Search className="h-4 w-4 shrink-0 text-gray-400" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜股票代码/名称、切工作区、跳转模块，或按 Esc 关闭…"
-            className="w-full border-0 bg-transparent text-[13px] text-[#F4F4F5] placeholder:text-[#71717A] focus:outline-none"
-            style={{ backgroundColor: 'transparent', border: 'none' }}
+            className="w-full border-0 bg-transparent text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none"
           />
-          <kbd className="rounded-[3px] border border-white/[0.10] bg-[#111215] px-1.5 py-0.5 font-mono text-[10px] text-[#71717A]">
+          <kbd className="rounded border border-gray-200 bg-white px-1.5 py-0.5 font-mono text-[11px] text-gray-500">
             ESC
           </kbd>
         </div>
 
-        <div className="max-h-[380px] overflow-y-auto p-2 text-[12px]">
+        <div className="max-h-[400px] overflow-y-auto p-2.5 text-sm">
           {/* AI 快捷触发 */}
           <button
             type="button"
@@ -100,19 +99,19 @@ export default function CommandPalette({
               onClose()
               onOpenAI()
             }}
-            className="mb-1.5 flex w-full items-center justify-between rounded-[4px] border border-[#3B82F6]/30 bg-[#3B82F6]/10 px-3 py-2 text-left text-[#93C5FD] transition-colors hover:bg-[#3B82F6]/20"
+            className="mb-2 flex w-full items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-left text-xs font-medium text-[#175CD3] transition-colors hover:bg-blue-100/70"
           >
-            <span className="flex items-center gap-2 font-medium">
-              <Bot className="h-3.5 w-3.5 text-[#3B82F6]" />
+            <span className="flex items-center gap-2">
+              <Bot className="h-4 w-4" />
               打开右侧 AI 研究助手（Glass-Box 条件核查与对照实验）
             </span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-4 w-4" />
           </button>
 
           {/* 匹配的股票 */}
           {matchedStocks.length > 0 && (
             <div className="mb-2">
-              <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+              <div className="px-2 py-1 text-xs font-medium text-gray-400">
                 个股快速投研
               </div>
               {matchedStocks.map((s) => (
@@ -123,16 +122,16 @@ export default function CommandPalette({
                     onClose()
                     navigate(`/research`)
                   }}
-                  className="flex w-full items-center justify-between rounded-[4px] px-2.5 py-1.5 text-left hover:bg-[#181A1F]"
+                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-gray-50"
                 >
                   <span className="flex items-center gap-2">
-                    <TrendingUp className="h-3.5 w-3.5 text-[#71717A]" />
-                    <span className="font-mono text-[#A1A1AA]">{s.code}</span>
-                    <span className="font-medium text-[#F4F4F5]">{s.name}</span>
-                    <span className="text-[11px] text-[#71717A]">{s.industry}</span>
+                    <TrendingUp className="h-3.5 w-3.5 text-gray-400" />
+                    <span className="font-mono text-xs text-gray-500">{s.code}</span>
+                    <span className="font-medium text-gray-900">{s.name}</span>
+                    <span className="text-xs text-gray-400">{s.industry}</span>
                   </span>
-                  <span className="flex items-center gap-2 font-mono tabular-nums">
-                    <span className="text-[#F4F4F5]">{fmtNum(s.price)}</span>
+                  <span className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                    <span className="text-gray-900">{fmtNum(s.price)}</span>
                     <span className={pctColor(s.changePct)}>{fmtPct(s.changePct)}</span>
                   </span>
                 </button>
@@ -142,7 +141,7 @@ export default function CommandPalette({
 
           {/* 匹配的路由与工作区 */}
           <div>
-            <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+            <div className="px-2 py-1 text-xs font-medium text-gray-400">
               工作区与功能模块
             </div>
             {matchedRoutes.map((r) => (
@@ -154,14 +153,14 @@ export default function CommandPalette({
                   navigate(r.to)
                   onClose()
                 }}
-                className="flex w-full items-center justify-between rounded-[4px] px-2.5 py-1.5 text-left hover:bg-[#181A1F]"
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-gray-50"
               >
                 <span className="flex items-center gap-2">
-                  {r.role ? <Terminal className="h-3.5 w-3.5 text-[#3B82F6]" /> : <Compass className="h-3.5 w-3.5 text-[#71717A]" />}
-                  <span className="font-medium text-[#F4F4F5]">{r.label}</span>
-                  <span className="text-[11px] text-[#71717A]">{r.sub}</span>
+                  {r.role ? <Terminal className="h-3.5 w-3.5 text-[#175CD3]" /> : <Compass className="h-3.5 w-3.5 text-gray-400" />}
+                  <span className="font-medium text-gray-900">{r.label}</span>
+                  <span className="text-xs text-gray-400">{r.sub}</span>
                 </span>
-                <span className="font-mono text-[10px] text-[#71717A]">{r.to}</span>
+                <span className="font-mono text-xs text-gray-400">{r.to}</span>
               </button>
             ))}
           </div>

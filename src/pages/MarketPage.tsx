@@ -147,7 +147,7 @@ export default function MarketPage() {
     return ((last - first) / first) * 100
   }, [chartData])
   const chartUp = periodChangePct >= 0
-  const chartColor = chartUp ? '#10B981' : '#F43F5E' // 机构暗黑语义色：涨 #10B981 / 跌 #F43F5E
+  const chartColor = chartUp ? '#E11D48' : '#059669' // A股浅色终端：红涨绿跌
 
   const industryRows = useMemo(() => buildIndustryRows(universe), [universe])
   const maxAbsPct = useMemo(
@@ -266,12 +266,12 @@ export default function MarketPage() {
                   <stop offset="100%" stopColor={chartColor} stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="rgba(255,255,255,0.04)" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="#E5E7EB" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="date"
-                tick={{ fill: '#71717A', fontSize: 10 }}
+                tick={{ fill: '#64748B', fontSize: 11 }}
                 tickLine={false}
-                axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
+                axisLine={{ stroke: '#CBD5E1' }}
                 minTickGap={40}
                 tickFormatter={(d: string) =>
                   period === 'month' ? d.slice(0, 7) : period === 'week' ? d.slice(2) : d.slice(5)
@@ -281,7 +281,7 @@ export default function MarketPage() {
                 yAxisId="price"
                 orientation="right"
                 domain={[(min: number) => min * 0.99, (max: number) => max * 1.02]}
-                tick={{ fill: '#71717A', fontSize: 10 }}
+                tick={{ fill: '#64748B', fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(v: number) => fmtNum(v, 0)}
@@ -295,7 +295,7 @@ export default function MarketPage() {
                   return (
                     <Cell
                       key={b.date}
-                      fill={b.close >= prev ? 'rgba(16,185,129,0.28)' : 'rgba(244,63,94,0.28)'}
+                      fill={b.close >= prev ? 'rgba(225,29,72,0.28)' : 'rgba(5,150,105,0.28)'}
                     />
                   )
                 })}
@@ -305,10 +305,10 @@ export default function MarketPage() {
                 type="monotone"
                 dataKey="close"
                 stroke={chartColor}
-                strokeWidth={1.5}
+                strokeWidth={1.8}
                 fill="url(#indexArea)"
                 dot={false}
-                activeDot={{ r: 3, fill: chartColor, stroke: '#09090B' }}
+                activeDot={{ r: 3, fill: chartColor, stroke: '#FFFFFF' }}
               />
             </ComposedChart>
           </ResponsiveContainer>

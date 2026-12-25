@@ -153,14 +153,14 @@ export default function AIAssistantDrawer({
       <div className="fixed inset-0 z-50 bg-black/25" onClick={onClose} />
       <aside
         aria-label="AI 研究助手"
-        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-[390px] flex-col border-l border-white/[0.08] bg-[#111215] text-[#F4F4F5]"
+        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-[420px] flex-col border-l border-gray-200 bg-white text-gray-900 shadow-2xl"
       >
         {/* 头部 */}
-        <div className="flex h-10 items-center justify-between border-b border-white/[0.06] bg-[#181A1F] px-3.5 text-[#F4F4F5]">
+        <div className="flex h-12 items-center justify-between border-b border-gray-800 bg-[#101828] px-4 text-white">
           <div className="flex items-center gap-2">
-            <Bot className="h-3.5 w-3.5 text-[#3B82F6]" />
-            <span className="text-[12px] font-semibold">AI 研究助手</span>
-            <Badge variant="outline" className="rounded-[3px] border-[#3B82F6]/35 bg-[#3B82F6]/15 text-[10px] text-[#93C5FD]">
+            <Bot className="h-4 w-4 text-amber-400" />
+            <span className="text-sm font-semibold">AI 研究助手</span>
+            <Badge variant="outline" className="border-amber-400/50 bg-amber-500/15 text-[11px] text-amber-300">
               Glass-Box
             </Badge>
           </div>
@@ -168,9 +168,9 @@ export default function AIAssistantDrawer({
             type="button"
             onClick={onClose}
             aria-label="关闭 AI 助手"
-            className="rounded-[4px] p-1 text-[#71717A] hover:bg-white/[0.06] hover:text-[#F4F4F5]"
+            className="rounded p-1 text-gray-400 hover:bg-white/10 hover:text-white"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
@@ -229,35 +229,35 @@ export default function AIAssistantDrawer({
 
           {/* 结构化检查结果 + Glass-Box 执行步骤时间轴 */}
           {parsed && (
-            <div className="space-y-3 rounded-[6px] border border-white/[0.08] bg-[#181A1F] p-3">
+            <div className="space-y-3 rounded-xl border border-gray-200 bg-[#F5F7FA] p-3.5">
               {/* Glass-Box 步骤时间轴 */}
-              <div className="space-y-1 border-b border-white/[0.06] pb-2.5 text-[11px]">
-                <div className="flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+              <div className="space-y-1.5 border-b border-gray-200 pb-2.5 text-xs">
+                <div className="flex items-center justify-between text-[11px] font-medium text-gray-500">
                   <span>Glass-Box 执行步骤</span>
                   <button
                     type="button"
                     onClick={() => setShowRawJson((v) => !v)}
-                    className="inline-flex items-center gap-1 text-[#60A5FA] hover:underline"
+                    className="inline-flex items-center gap-1 text-[#175CD3] hover:underline"
                   >
-                    <Code2 className="h-3 w-3" />
+                    <Code2 className="h-3.5 w-3.5" />
                     {showRawJson ? '隐藏 JSON' : '查看原始 JSON'}
-                    {showRawJson ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                    {showRawJson ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                   </button>
                 </div>
-                <div className="flex items-center gap-1.5 text-[#D4D4D8]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                <div className="flex items-center gap-1.5 text-gray-700">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
                   <span>① 规则拆解完成 · 识别 {parsed.conditions.length} 条可执行条件</span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[#D4D4D8]">
-                  <span className={`h-1.5 w-1.5 rounded-full ${ambiguous.length > 0 ? 'bg-[#3B82F6]' : 'bg-[#10B981]'}`} />
+                <div className="flex items-center gap-1.5 text-gray-700">
+                  <span className={`h-2 w-2 rounded-full ${ambiguous.length > 0 ? 'bg-blue-500' : 'bg-emerald-500'}`} />
                   <span>② 含糊口径核查 · {ambiguous.length > 0 ? `发现 ${ambiguous.length} 处待确认口径` : '无含糊表述'}</span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[#D4D4D8]">
-                  <span className={`h-1.5 w-1.5 rounded-full ${parsed.unsupported.length > 0 ? 'bg-[#F59E0B]' : 'bg-[#10B981]'}`} />
+                <div className="flex items-center gap-1.5 text-gray-700">
+                  <span className={`h-2 w-2 rounded-full ${parsed.unsupported.length > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`} />
                   <span>③ 字段白名单校验 · {parsed.unsupported.length > 0 ? `${parsed.unsupported.length} 项未支持（需人工确认）` : '全部字段支持'}</span>
                 </div>
                 {showRawJson && (
-                  <pre className="mt-2 max-h-36 overflow-auto rounded-[4px] border border-white/[0.06] bg-[#09090B] p-2 font-mono text-[10px] text-[#A1A1AA]">
+                  <pre className="mt-2 max-h-40 overflow-auto rounded border border-gray-200 bg-white p-2 font-mono text-[11px] text-gray-700">
                     {JSON.stringify(parsed.conditions, null, 2)}
                   </pre>
                 )}

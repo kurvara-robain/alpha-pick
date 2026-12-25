@@ -1,14 +1,14 @@
-// 机构级量化终端语义色：涨/正常 #10B981，跌/告警 #F43F5E，使用 Unicode 减号 U+2212
+// A 股浅色终端语义色：红涨绿跌，高对比度 + Unicode 减号 U+2212
 export function pctColor(pct: number): string {
-  if (pct > 0) return 'text-[#10B981]'
-  if (pct < 0) return 'text-[#F43F5E]'
-  return 'text-[#71717A]'
+  if (pct > 0) return 'text-rose-600'
+  if (pct < 0) return 'text-emerald-600'
+  return 'text-gray-500'
 }
 
 export function pctBg(pct: number): string {
-  if (pct > 0) return 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/25'
-  if (pct < 0) return 'bg-[#F43F5E]/10 text-[#F43F5E] border-[#F43F5E]/25'
-  return 'bg-white/5 text-[#71717A] border-white/10'
+  if (pct > 0) return 'bg-rose-50 text-rose-600 border-rose-200'
+  if (pct < 0) return 'bg-emerald-50 text-emerald-600 border-emerald-200'
+  return 'bg-gray-50 text-gray-500 border-gray-200'
 }
 
 export function fmtPct(pct: number): string {
@@ -27,7 +27,6 @@ export function fmtNum(n: number, digits = 2): string {
   return `${sign}${abs}`
 }
 
-/** 拆分为整数部分与小数部分，供高亮整数、弱化小数展示 */
 export function splitNumParts(n: number, digits = 2): { intPart: string; decPart: string } {
   const formatted = fmtNum(n, digits)
   const dotIdx = formatted.indexOf('.')

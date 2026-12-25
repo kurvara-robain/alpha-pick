@@ -222,23 +222,23 @@ export default function Layout() {
     }
   }
 
-  // 环境强隔离标识：PIT 回放（灰）/ 模拟盘（冰蓝）
+  // 环境强隔离标识：PIT 回放（灰）/ 模拟盘（蓝）
   const envBadge = pit.active
-    ? { label: `回放 · ${pit.asOfDate}`, cls: 'border-white/15 bg-[#1F2229] text-[#A1A1AA]' }
-    : { label: '模拟盘', cls: 'border-[#3B82F6]/35 bg-[#3B82F6]/15 text-[#60A5FA]' }
+    ? { label: `回放 · ${pit.asOfDate}`, cls: 'border-gray-600 bg-white/10 text-gray-200' }
+    : { label: '模拟盘', cls: 'border-blue-400/50 bg-blue-500/20 text-blue-200' }
 
   return (
-    <div className="terminal-dark min-h-screen bg-[#09090B] font-sans text-[#F4F4F5] antialiased">
-      {/* 顶部全局状态栏：48px 舒展高度，碳黑 #111215 + 发丝线底边 */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#111215]">
+    <div className="min-h-screen bg-[#F5F7FA] font-sans text-gray-900 antialiased">
+      {/* 顶部全局状态栏：48px 舒展高度，深炭蓝 #101828 */}
+      <header className="sticky top-0 z-40 border-b border-gray-800 bg-[#101828]">
         <div className="mx-auto flex h-12 max-w-[1440px] items-center gap-2.5 px-4">
-          {/* 左区：精简 Logo + 工作区切换 */}
+          {/* 左区：Logo + 工作区切换 */}
           <Link to="/" className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-85">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[5px] bg-[#3B82F6]">
-              <BrainCircuit size={15} className="text-white" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-500">
+              <BrainCircuit size={15} className="text-[#101828]" />
             </span>
-            <span className="whitespace-nowrap text-[14px] font-semibold tracking-tight text-[#F4F4F5]">
-              AlphaMind<span className="ml-1 font-mono text-[12px] font-medium text-[#3B82F6]">OS</span>
+            <span className="whitespace-nowrap text-[14px] font-bold tracking-tight text-white">
+              AlphaMind<span className="ml-1 font-mono text-[12px] font-semibold text-amber-400">OS</span>
             </span>
           </Link>
 
@@ -302,22 +302,22 @@ export default function Layout() {
               aria-haspopup="menu"
               aria-expanded={allMenuOpen}
               className={cn(
-                'inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] px-2 py-1 text-[11px] font-medium transition-colors',
-                allMenuOpen ? 'bg-[#181A1F] text-[#F4F4F5]' : 'text-[#71717A] hover:bg-[#181A1F] hover:text-[#F4F4F5]',
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors',
+                allMenuOpen ? 'bg-white/15 text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white',
               )}
             >
-              <Grid2X2 className="h-3 w-3" />
+              <Grid2X2 className="h-3.5 w-3.5" />
               全部
             </button>
 
             {allMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-1 grid w-[320px] grid-cols-2 gap-3 rounded-[6px] border border-white/[0.12] bg-[#111215] p-3"
+                className="absolute right-0 top-full mt-1.5 grid w-[340px] grid-cols-2 gap-3 rounded-lg border border-gray-200 bg-white p-3.5 shadow-xl"
               >
                 {ALL_MODULE_GROUPS.map((group) => (
                   <div key={group.label}>
-                    <div className="mb-1 px-2 text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+                    <div className="mb-1.5 px-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
                       {group.label}
                     </div>
                     <div className="space-y-0.5">
@@ -329,10 +329,10 @@ export default function Layout() {
                           onClick={() => setAllMenuOpen(false)}
                           className={({ isActive }) =>
                             cn(
-                              'block rounded-[4px] px-2 py-1 text-[12px] transition-colors',
+                              'block rounded-md px-2 py-1.5 text-[13px] transition-colors',
                               isActive
-                                ? 'bg-[#3B82F6]/15 font-medium text-[#60A5FA]'
-                                : 'text-[#A1A1AA] hover:bg-[#181A1F] hover:text-[#F4F4F5]',
+                                ? 'bg-blue-50 font-semibold text-[#175CD3]'
+                                : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
                             )
                           }
                         >
@@ -408,8 +408,8 @@ export default function Layout() {
 
       {/* 团队状态同步失败或冲突提醒 */}
       {(teamState.syncStatus === 'error' || teamState.syncStatus === 'conflict') && (
-        <div className={cn('border-b', teamState.syncStatus === 'conflict' ? 'border-[#F59E0B]/30 bg-[#F59E0B]/10' : 'border-[#F43F5E]/30 bg-[#F43F5E]/10')}>
-          <div className={cn('mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-1 text-[11px]', teamState.syncStatus === 'conflict' ? 'text-[#FCD34D]' : 'text-[#FDA4AF]')}>
+        <div className={cn('border-b', teamState.syncStatus === 'conflict' ? 'border-amber-300 bg-amber-50' : 'border-rose-200 bg-rose-50')}>
+          <div className={cn('mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs', teamState.syncStatus === 'conflict' ? 'text-amber-900' : 'text-rose-800')}>
             <span className="flex items-center gap-1.5">
               <CloudOff className="h-3.5 w-3.5 shrink-0" />
               {teamState.syncStatus === 'conflict'
@@ -425,25 +425,25 @@ export default function Layout() {
 
       {/* 全局活跃研究任务条 */}
       {showRunBar && activeRun && (
-        <div className="border-b border-white/[0.06] bg-[#14161B]">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-1 text-[11px] text-[#D4D4D8]">
+        <div className="border-b border-amber-200 bg-amber-50/90">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-amber-900">
             <div className="flex flex-wrap items-center gap-2">
-              <FlaskConical className="h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
-              <span className="font-medium text-[#F4F4F5]">
+              <FlaskConical className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <span className="font-semibold">
                 当前研究：{activeRun.originalQuery.raw || `#${activeRun.id.slice(-6)}`}
               </span>
-              <span className="rounded-[3px] border border-white/[0.10] bg-[#1F2229] px-1.5 py-0.5 text-[10px] text-[#A1A1AA]">
+              <span className="rounded border border-amber-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
                 {RUN_STATUS_ZH[activeRun.status] ?? activeRun.status}
               </span>
-              <span className="font-mono text-[10px] text-[#71717A]">
+              <span className="font-mono text-xs text-amber-800/80">
                 基准日 {activeRun.asOfDate}
                 {activeRunSnapCount > 0 ? ` · 候选 ${activeRunSnapCount} 只` : ''}
               </span>
             </div>
-            <div className="flex items-center gap-3 text-[11px]">
-              <Link to={`/strategies?runId=${activeRun.id}`} className="text-[#A1A1AA] hover:text-[#F4F4F5]">策略</Link>
-              <Link to={`/workbench?runId=${activeRun.id}`} className="text-[#A1A1AA] hover:text-[#F4F4F5]">筛选</Link>
-              <Link to={`/backtest?runId=${activeRun.id}`} className="text-[#A1A1AA] hover:text-[#F4F4F5]">回测</Link>
+            <div className="flex items-center gap-3 text-xs">
+              <Link to={`/strategies?runId=${activeRun.id}`} className="font-medium text-amber-800 hover:underline">策略</Link>
+              <Link to={`/workbench?runId=${activeRun.id}`} className="font-medium text-amber-800 hover:underline">筛选</Link>
+              <Link to={`/backtest?runId=${activeRun.id}`} className="font-medium text-amber-800 hover:underline">回测</Link>
               <button
                 type="button"
                 onClick={() => {
@@ -452,9 +452,9 @@ export default function Layout() {
                   toast.success(`已创建对照实验 #${forked.id.slice(-6)}，原实验保持冻结不变`)
                   navigate(`/strategies?runId=${forked.id}`)
                 }}
-                className="inline-flex items-center gap-0.5 font-medium text-[#60A5FA] hover:underline"
+                className="inline-flex items-center gap-0.5 font-medium text-[#175CD3] hover:underline"
               >
-                <GitBranch className="h-3 w-3" />
+                <GitBranch className="h-3.5 w-3.5" />
                 对照实验
               </button>
               <button
@@ -463,9 +463,9 @@ export default function Layout() {
                   setActiveRunId(null)
                   if (urlRunId) navigate(pathname, { replace: true })
                 }}
-                className="inline-flex items-center gap-0.5 text-[#71717A] hover:text-[#F43F5E]"
+                className="inline-flex items-center gap-0.5 text-gray-500 hover:text-rose-600"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5" />
                 退出研究
               </button>
             </div>
@@ -475,20 +475,20 @@ export default function Layout() {
 
       {/* 全局 PIT 时间旅行状态横幅 */}
       {pit.active && (
-        <div className="border-b border-[#3B82F6]/25 bg-[#3B82F6]/10">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-1 text-[11px] text-[#93C5FD]">
+        <div className="border-b border-cyan-200 bg-cyan-50">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-cyan-900">
             <div className="flex items-center gap-2">
-              <Clock className="h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
+              <Clock className="h-3.5 w-3.5 shrink-0 text-cyan-600" />
               <span className="font-medium">
-                PIT 时间旅行模式 · 基准日 <span className="font-mono font-semibold text-[#F4F4F5]">{pit.asOfDate}</span>
+                PIT 时间旅行模式 · 基准日 <span className="font-mono font-semibold">{pit.asOfDate}</span>
               </span>
-              <span className="rounded-[3px] border border-[#3B82F6]/30 bg-[#111215] px-1.5 py-0.5 text-[10px]">
+              <span className="rounded border border-cyan-300 bg-white px-1.5 py-0.5 text-[11px] text-cyan-700">
                 {pit.pitCapable ? 'PIT 可用（无前视）' : '近似数据'}
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <Link to="/pit" className="hover:underline">切换日期</Link>
-              <button type="button" onClick={() => setActivePit(null, null)} className="font-medium text-[#F43F5E] hover:underline">
+              <Link to="/pit" className="text-cyan-700 hover:underline">切换日期</Link>
+              <button type="button" onClick={() => setActivePit(null, null)} className="font-medium text-rose-600 hover:underline">
                 退出 PIT 模式
               </button>
             </div>
@@ -497,26 +497,26 @@ export default function Layout() {
       )}
 
       {/* Main content */}
-      <main className="mx-auto max-w-[1440px] px-3 py-3 sm:px-4">
+      <main className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6">
         <Outlet />
       </main>
 
       {/* Disclaimer footer */}
-      <footer className="border-t border-white/[0.06] bg-[#111215] py-1.5 text-center font-mono text-[10px] text-[#71717A]">
+      <footer className="border-t border-gray-200 bg-white py-2 text-center font-mono text-xs text-gray-400">
         <span className="inline-flex items-center gap-2">
-          <span className="inline-flex items-center gap-1"><span className="inline-block h-1.5 w-1.5 rounded-full bg-[#10B981]" /> 行情:本地快照</span>
-          <span className="text-white/10">|</span>
-          <span className="inline-flex items-center gap-1"><span className="inline-block h-1.5 w-1.5 rounded-full bg-[#3B82F6]" /> 因子/信号/回测:模型估算</span>
-          <span className="text-white/10">|</span>
-          <span className="inline-flex items-center gap-1"><span className="inline-block h-1.5 w-1.5 rounded-full bg-[#71717A]" /> 评分/建议:演示参考</span>
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-emerald-400" /> 行情:本地快照</span>
+          <span className="text-gray-300">|</span>
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-blue-500" /> 因子/信号/回测:模型估算</span>
+          <span className="text-gray-300">|</span>
+          <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-gray-300" /> 评分/建议:演示参考</span>
         </span>
-        <span className="ml-3 text-[#52525B]">不构成投资建议</span>
+        <span className="ml-3 text-gray-300">不构成投资建议</span>
       </footer>
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onOpenAI={() => setAiOpen(true)} />
       <GuideDrawer open={guideOpen} onClose={() => setGuideOpen(false)} />
       <AIAssistantDrawer open={aiOpen} onClose={() => setAiOpen(false)} activeRunId={activeRun?.id ?? null} />
-      <Toaster theme="dark" richColors position="top-center" />
+      <Toaster richColors position="top-center" />
     </div>
   )
 }
