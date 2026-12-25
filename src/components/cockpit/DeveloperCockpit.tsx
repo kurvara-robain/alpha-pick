@@ -46,9 +46,10 @@ export default function DeveloperCockpit({
   const [tab, setTab] = useState<FilterTab>('all')
 
   const dataVersion = meta ? buildDataVersion(meta) : null
-  const resultsMap = researchState.data?.results ?? {}
+  const researchResults = researchState.data?.results
 
   const factorRows = useMemo(() => {
+    const resultsMap = researchResults ?? {}
     return (db.factors ?? []).map((f) => {
       const reg = getFactorPublishStatus(f.id, f.source, team)
       const evalKey = f.id.replace('f-jq-', '').replace('f-self-', '')
@@ -65,7 +66,7 @@ export default function DeveloperCockpit({
         decayWarning,
       }
     })
-  }, [db.factors, resultsMap, team])
+  }, [db.factors, researchResults, team])
 
   const counts = useMemo(() => {
     const lab = factorRows.filter((r) => r.status === 'lab').length

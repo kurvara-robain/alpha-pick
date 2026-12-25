@@ -95,11 +95,13 @@ function ResultView({ result }: { result: BacktestResult }) {
   ]
   const drawdownCurve = useMemo(() => {
     let peak = 1
-    return result.curve.map((pt) => {
+    const points: { date: string; drawdown: number }[] = []
+    for (const pt of result.curve) {
       if (pt.strategy > peak) peak = pt.strategy
       const dd = peak > 0 ? ((pt.strategy / peak) - 1) * 100 : 0
-      return { date: pt.date, drawdown: Number(dd.toFixed(2)) }
-    })
+      points.push({ date: pt.date, drawdown: Number(dd.toFixed(2)) })
+    }
+    return points
   }, [result.curve])
 
   return (

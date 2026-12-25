@@ -132,6 +132,8 @@ function RunWorkbench({ runId }: { runId: string }) {
   }))
   const canRun = run !== null && selectedStrategyIds.length >= 1 && !loading
 
+  const handleRunRef = useRef<() => Promise<void>>(async () => {})
+
   // 从首页 NL 快捷指令进入且策略快照已就绪时，自动触发一次筛选，免去用户多点一步空屏
   useEffect(() => {
     if (
@@ -143,9 +145,9 @@ function RunWorkbench({ runId }: { runId: string }) {
       autoScreenedRef.current !== runId
     ) {
       autoScreenedRef.current = runId
-      void handleRun()
+      void handleRunRef.current()
     }
-  }, [run?.status, runId, selectedStrategyIds.length, snapshot, loading])
+  }, [run, runId, selectedStrategyIds.length, snapshot, loading])
 
   const handleRun = async () => {
     if (!run || selectedStrategyIds.length === 0) return
@@ -192,6 +194,7 @@ function RunWorkbench({ runId }: { runId: string }) {
       setLoading(false)
     }
   }
+  handleRunRef.current = handleRun
 
   const handleSave = () => {
     const name = listName.trim()

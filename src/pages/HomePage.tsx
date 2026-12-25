@@ -124,7 +124,7 @@ export default function HomePage() {
     if (added > 0) setAlerts(getAlerts())
   }, [])
 
-  const universe = universeState.data ?? []
+  const universe = useMemo(() => universeState.data ?? [], [universeState.data])
 
   // Left pane: Market Movers / Focus Candidates
   const moverList = useMemo<UniverseStock[]>(() => {

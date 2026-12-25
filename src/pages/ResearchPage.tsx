@@ -116,7 +116,7 @@ function UnifiedInput({
     if (initialStock) {
       setSelectedStock(initialStock)
     }
-  }, [initialStock?.code])
+  }, [initialStock])
 
   const searchResults = useMemo(() => {
     if (stockQuery.length < 1) return []
@@ -607,12 +607,14 @@ export default function ResearchPage() {
   }
 
   // 从工作台/首页携带 ?code= 进入时自动生成该股综合研报
+  const handleSubmitRef = useRef(handleSubmit)
+  handleSubmitRef.current = handleSubmit
   useEffect(() => {
     if (initialStock && autoLoadedCodeRef.current !== initialStock.code) {
       autoLoadedCodeRef.current = initialStock.code
-      handleSubmit({ stock: initialStock, frameworkId: 'auto', nlQuery: '', refDocIds: [] })
+      handleSubmitRef.current({ stock: initialStock, frameworkId: 'auto', nlQuery: '', refDocIds: [] })
     }
-  }, [initialStock?.code])
+  }, [initialStock])
 
   if (universeState.loading) return <div className="space-y-6"><PageHeader /><LoadingBlock text="股票池数据加载中…" /></div>
   if (universeState.error) return <div className="space-y-6"><PageHeader /><ErrorBlock error={universeState.error} onRetry={universeState.reload} /></div>

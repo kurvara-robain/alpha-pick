@@ -8,7 +8,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   // Generated seed payload: despite its historical extension, it is not valid
   // TypeScript source and is never part of the application build.
-  globalIgnores(['dist', 'scripts/new_factors_seed.ts']),
+  globalIgnores(['dist', 'venv-qlib', '.venv', 'scripts/new_factors_seed.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
