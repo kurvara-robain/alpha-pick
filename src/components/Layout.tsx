@@ -153,21 +153,23 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  // 当前活跃研究任务（URL ?runId 优先，其次最近进入的 activeRunId）
-  const urlRunId = new URLSearchParams(search).get('runId')
-  const effectiveRunId = urlRunId ?? teamState.activeRunId
+  // 当前活跃研究任务（仅在「研究视角」下绑定，避免污染「研发」与「管理」工作流）
+  const isResearcher = activeRole === 'researcher'
+  const urlRunId = isResearcher ? new URLSearchParams(search).get('runId') : null
+  const effectiveRunId = isResearcher ? (urlRunId ?? teamState.activeRunId) : null
   const activeRun = effectiveRunId ? getRun(effectiveRunId) : null
   const activeRunSnapCount = activeRun ? (getCandidateSnapshot(activeRun.id)?.candidates.length ?? 0) : 0
   const showRunBar = Boolean(
-    activeRun &&
+    isResearcher &&
+      activeRun &&
       ['/strategies', '/factors', '/workbench', '/backtest', '/research'].some((p) =>
         pathname.startsWith(p),
       ),
   )
 
-  const RUN_AWARE_ROUTES = new Set(['/strategies', '/factors', '/workbench', '/backtest'])
+  const RUN_AWARE_ROUTES = new Set(['/strategies', '/factors', '/workbench', '/backtest', '/research'])
   const resolveNavTarget = (to: string) =>
-    activeRun && RUN_AWARE_ROUTES.has(to) ? `${to}?runId=${activeRun.id}` : to
+    isResearcher && activeRun && RUN_AWARE_ROUTES.has(to) ? `${to}?runId=${activeRun.id}` : to
 
   const RUN_STATUS_ZH: Record<string, string> = {
     draft: '草稿',
@@ -229,21 +231,21 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] font-sans text-slate-900 antialiased">
-      {/* 顶部全局工作区状态栏：纯白轻盈浅色 + 1px 发丝线（零黑底） */}
+      {/* 顶部全局工作区状态栏：纯白轻盈浅色 + 1px 发丝线（零黑底、1440px 下绝不溢出截断） */}
       <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-12 max-w-[1440px] items-center gap-2.5 px-4">
+        <div className="mx-auto flex h-12 max-w-[1440px] items-center gap-2 px-3 sm:px-4">
           {/* 左区：Logo + 工作区切换 */}
-          <Link to="/" className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-85">
+          <Link to="/" className="flex shrink-0 items-center gap-1.5 transition-opacity hover:opacity-85">
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#175CD3]">
               <BrainCircuit size={15} className="text-white" />
             </span>
-            <span className="whitespace-nowrap text-[14.5px] font-bold tracking-tight text-slate-900">
-              AlphaMind<span className="ml-1 font-mono text-[12px] font-semibold text-[#175CD3]">OS</span>
+            <span className="whitespace-nowrap text-[14px] font-bold tracking-tight text-slate-900">
+              AlphaMind<span className="ml-0.5 font-mono text-[11.5px] font-semibold text-[#175CD3]">OS</span>
             </span>
           </Link>
 
           <div
-            className="ml-1 flex shrink-0 items-center rounded-md border border-slate-200/90 bg-slate-100/90 p-0.5"
+            className="flex shrink-0 items-center rounded-md border border-slate-200/90 bg-slate-100/90 p-0.5"
             role="group"
             aria-label="团队角色工作区切换"
           >
@@ -257,7 +259,7 @@ export default function Layout() {
                   onClick={() => handleSwitchRole(roleKey)}
                   title={`切换到${meta.fullLabel}工作区`}
                   className={cn(
-                    'whitespace-nowrap rounded-[4px] px-2.5 py-1 text-[12.5px] font-medium transition-all',
+                    'whitespace-nowrap rounded-[4px] px-2 py-1 text-[12px] font-medium transition-all',
                     isSelected
                       ? 'bg-white text-[#175CD3] shadow-xs ring-1 ring-slate-200/80'
                       : 'text-slate-600 hover:text-slate-900',
@@ -271,8 +273,8 @@ export default function Layout() {
 
           <span className="h-4 w-px shrink-0 bg-slate-200" />
 
-          {/* 角色平铺菜单 */}
-          <nav className="flex h-full min-w-0 items-center overflow-x-auto">
+          {/* 角色平铺菜单（紧凑无滚动条，保证 1280~1440px 全部完整显示） */}
+          <nav className="flex h-full shrink-0 items-center">
             {roleConfig.items.map((item) => {
               const target = resolveNavTarget(item.to)
               const active = item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`)
@@ -282,7 +284,7 @@ export default function Layout() {
                   to={target}
                   end={item.to === '/'}
                   className={cn(
-                    'flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13.5px] font-medium transition-colors',
+                    'flex h-full shrink-0 items-center whitespace-nowrap px-2 text-[13px] font-medium transition-colors',
                     active
                       ? 'border-b-2 border-[#175CD3] text-[#175CD3]'
                       : 'text-slate-600 hover:text-slate-900',
@@ -302,7 +304,7 @@ export default function Layout() {
               aria-haspopup="menu"
               aria-expanded={allMenuOpen}
               className={cn(
-                'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors',
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[12.5px] font-medium transition-colors',
                 allMenuOpen ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
               )}
             >
@@ -346,19 +348,16 @@ export default function Layout() {
             )}
           </div>
 
-          {/* 中右区：Cmd+K 全局命令栏 + 环境隔离胶囊 + 心跳 + AI 抽屉 */}
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          {/* 中右区：紧凑 Cmd+K + 环境隔离胶囊 + AI 抽屉 + 指南 */}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="hidden h-8 w-36 items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-2.5 text-[12.5px] text-slate-500 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-800 xl:flex"
+              className="hidden h-7 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 text-[12px] text-slate-500 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-800 lg:inline-flex"
               title="打开全局命令搜索 (Cmd/Ctrl + K)"
             >
-              <span className="inline-flex items-center gap-1.5 truncate">
-                <Search className="h-3.5 w-3.5 text-slate-400" />
-                搜索…
-              </span>
-              <kbd className="rounded border border-slate-200 bg-white px-1 font-mono text-[11px] text-slate-500">
+              <Search className="h-3.5 w-3.5 text-slate-400" />
+              <kbd className="rounded border border-slate-200 bg-white px-1 font-mono text-[10.5px] text-slate-500">
                 ⌘K
               </kbd>
             </button>
@@ -366,7 +365,7 @@ export default function Layout() {
             {/* 环境强隔离胶囊 */}
             <span
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[11.5px] font-semibold',
+                'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold',
                 envBadge.cls,
               )}
             >
@@ -374,19 +373,10 @@ export default function Layout() {
               {envBadge.label}
             </span>
 
-            {/* 本地数据心跳 */}
-            <span
-              className="hidden shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[11.5px] text-slate-500 2xl:inline-flex"
-              title="本地数据源已连接"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              LOCAL
-            </span>
-
             <button
               type="button"
               onClick={() => setAiOpen(true)}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50/80 px-2.5 text-[12.5px] font-medium text-[#175CD3] transition-colors hover:bg-blue-100/80"
+              className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50/80 px-2 text-[12px] font-medium text-[#175CD3] transition-colors hover:bg-blue-100/80"
               title="打开右侧 AI 研究助手（Glass-Box）"
             >
               <Bot className="h-3.5 w-3.5 text-[#175CD3]" />
@@ -396,11 +386,11 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800"
               title="3 分钟新手使用指南"
               aria-label="指南"
             >
-              <HelpCircle className="h-4 w-4" />
+              <HelpCircle className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

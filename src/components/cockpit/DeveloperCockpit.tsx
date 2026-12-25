@@ -262,18 +262,30 @@ export default function DeveloperCockpit({
                     {row.ir !== null ? row.ir.toFixed(2) : '—'}
                   </td>
                   <td className="px-3 py-2 text-right">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleTogglePublish(row.factor.id, row.factor.name, row.status)}
-                      className={
-                        row.status === 'lab'
-                          ? 'h-6 border-emerald-300 px-2 text-[11px] text-emerald-700 hover:bg-emerald-50'
-                          : 'h-6 border-gray-200 px-2 text-[11px] text-gray-500 hover:text-gray-800'
-                      }
-                    >
-                      {row.status === 'lab' ? '发布上架' : '退回实验'}
-                    </Button>
+                    {row.status === 'lab' && row.ic20 === null && row.ir === null ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => navigate('/factors')}
+                        title="上架质量闸门：须先在因子实验室完成 IC/ICIR 实测校验后方可发布至研究库"
+                        className="h-6 border-amber-300 bg-amber-50/60 px-2 text-[11px] text-amber-700 hover:bg-amber-100"
+                      >
+                        需先验 IC →
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleTogglePublish(row.factor.id, row.factor.name, row.status)}
+                        className={
+                          row.status === 'lab'
+                            ? 'h-6 border-emerald-300 px-2 text-[11px] text-emerald-700 hover:bg-emerald-50'
+                            : 'h-6 border-gray-200 px-2 text-[11px] text-gray-500 hover:text-gray-800'
+                        }
+                      >
+                        {row.status === 'lab' ? '发布上架' : '退回实验'}
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}
