@@ -222,28 +222,28 @@ export default function Layout() {
     }
   }
 
-  // 环境强隔离标识：PIT 回放（灰）/ 模拟盘（蓝）
+  // 环境强隔离标识：浅色低饱和胶囊（对标 Robinhood Legend Market Open）
   const envBadge = pit.active
-    ? { label: `回放 · ${pit.asOfDate}`, cls: 'border-gray-600 bg-white/10 text-gray-200' }
-    : { label: '模拟盘', cls: 'border-blue-400/50 bg-blue-500/20 text-blue-200' }
+    ? { label: `回放 · ${pit.asOfDate}`, cls: 'border-slate-300 bg-slate-100 text-slate-700', dot: 'bg-slate-500' }
+    : { label: '模拟盘', cls: 'border-blue-200 bg-blue-50/90 text-[#175CD3]', dot: 'bg-[#175CD3]' }
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] font-sans text-gray-900 antialiased">
-      {/* 顶部全局状态栏：48px 舒展高度，深炭蓝 #101828 */}
-      <header className="sticky top-0 z-40 border-b border-gray-800 bg-[#101828]">
+    <div className="min-h-screen bg-[#F4F6F9] font-sans text-slate-900 antialiased">
+      {/* 顶部全局工作区状态栏：纯白轻盈浅色 + 1px 发丝线（零黑底） */}
+      <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-12 max-w-[1440px] items-center gap-2.5 px-4">
           {/* 左区：Logo + 工作区切换 */}
           <Link to="/" className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-85">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-500">
-              <BrainCircuit size={15} className="text-[#101828]" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#175CD3]">
+              <BrainCircuit size={15} className="text-white" />
             </span>
-            <span className="whitespace-nowrap text-[14px] font-bold tracking-tight text-white">
-              AlphaMind<span className="ml-1 font-mono text-[12px] font-semibold text-amber-400">OS</span>
+            <span className="whitespace-nowrap text-[14.5px] font-bold tracking-tight text-slate-900">
+              AlphaMind<span className="ml-1 font-mono text-[12px] font-semibold text-[#175CD3]">OS</span>
             </span>
           </Link>
 
           <div
-            className="ml-1 flex shrink-0 items-center rounded-[5px] border border-white/[0.08] bg-[#181A1F] p-0.5"
+            className="ml-1 flex shrink-0 items-center rounded-md border border-slate-200/90 bg-slate-100/90 p-0.5"
             role="group"
             aria-label="团队角色工作区切换"
           >
@@ -257,10 +257,10 @@ export default function Layout() {
                   onClick={() => handleSwitchRole(roleKey)}
                   title={`切换到${meta.fullLabel}工作区`}
                   className={cn(
-                    'whitespace-nowrap rounded-[4px] px-2.5 py-1 text-[12.5px] font-medium transition-colors',
+                    'whitespace-nowrap rounded-[4px] px-2.5 py-1 text-[12.5px] font-medium transition-all',
                     isSelected
-                      ? 'bg-[#3B82F6] text-white'
-                      : 'text-[#A1A1AA] hover:text-[#F4F4F5]',
+                      ? 'bg-white text-[#175CD3] shadow-xs ring-1 ring-slate-200/80'
+                      : 'text-slate-600 hover:text-slate-900',
                   )}
                 >
                   {meta.shortLabel}
@@ -269,7 +269,7 @@ export default function Layout() {
             })}
           </div>
 
-          <span className="h-4 w-px shrink-0 bg-white/[0.08]" />
+          <span className="h-4 w-px shrink-0 bg-slate-200" />
 
           {/* 角色平铺菜单 */}
           <nav className="flex h-full min-w-0 items-center overflow-x-auto">
@@ -284,8 +284,8 @@ export default function Layout() {
                   className={cn(
                     'flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13.5px] font-medium transition-colors',
                     active
-                      ? 'border-b-2 border-[#3B82F6] text-[#F4F4F5]'
-                      : 'text-[#A1A1AA] hover:text-[#F4F4F5]',
+                      ? 'border-b-2 border-[#175CD3] text-[#175CD3]'
+                      : 'text-slate-600 hover:text-slate-900',
                   )}
                 >
                   {item.label}
@@ -303,7 +303,7 @@ export default function Layout() {
               aria-expanded={allMenuOpen}
               className={cn(
                 'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors',
-                allMenuOpen ? 'bg-white/15 text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white',
+                allMenuOpen ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
               )}
             >
               <Grid2X2 className="h-3.5 w-3.5" />
@@ -313,11 +313,11 @@ export default function Layout() {
             {allMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-1.5 grid w-[340px] grid-cols-2 gap-3 rounded-lg border border-gray-200 bg-white p-3.5 shadow-xl"
+                className="absolute right-0 top-full mt-1.5 grid w-[340px] grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white p-3.5 shadow-lg"
               >
                 {ALL_MODULE_GROUPS.map((group) => (
                   <div key={group.label}>
-                    <div className="mb-1.5 px-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    <div className="mb-1.5 px-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
                       {group.label}
                     </div>
                     <div className="space-y-0.5">
@@ -332,7 +332,7 @@ export default function Layout() {
                               'block rounded-md px-2 py-1.5 text-[13px] transition-colors',
                               isActive
                                 ? 'bg-blue-50 font-semibold text-[#175CD3]'
-                                : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
+                                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
                             )
                           }
                         >
@@ -346,57 +346,57 @@ export default function Layout() {
             )}
           </div>
 
-          {/* 中右区：Cmd+K 全局命令栏 + 环境隔离标识 + 心跳延迟 + AI 抽屉 */}
+          {/* 中右区：Cmd+K 全局命令栏 + 环境隔离胶囊 + 心跳 + AI 抽屉 */}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="hidden h-8 w-36 items-center justify-between rounded-[4px] border border-white/[0.08] bg-[#181A1F] px-2.5 text-[12px] text-[#A1A1AA] transition-colors hover:border-white/[0.16] hover:text-[#F4F4F5] xl:flex"
+              className="hidden h-8 w-36 items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-2.5 text-[12.5px] text-slate-500 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-800 xl:flex"
               title="打开全局命令搜索 (Cmd/Ctrl + K)"
             >
               <span className="inline-flex items-center gap-1.5 truncate">
-                <Search className="h-3.5 w-3.5" />
+                <Search className="h-3.5 w-3.5 text-slate-400" />
                 搜索…
               </span>
-              <kbd className="rounded-[3px] border border-white/[0.08] bg-[#111215] px-1 font-mono text-[11px]">
+              <kbd className="rounded border border-slate-200 bg-white px-1 font-mono text-[11px] text-slate-500">
                 ⌘K
               </kbd>
             </button>
 
-            {/* 环境强隔离标识 */}
+            {/* 环境强隔离胶囊 */}
             <span
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 py-1 font-mono text-[11.5px] font-semibold',
+                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[11.5px] font-semibold',
                 envBadge.cls,
               )}
             >
-              <span className={cn('h-1.5 w-1.5 rounded-full', pit.active ? 'bg-[#A1A1AA]' : 'bg-[#3B82F6]')} />
+              <span className={cn('h-1.5 w-1.5 rounded-full', envBadge.dot)} />
               {envBadge.label}
             </span>
 
             {/* 本地数据心跳 */}
             <span
-              className="hidden shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[11px] text-[#A1A1AA] 2xl:inline-flex"
+              className="hidden shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[11.5px] text-slate-500 2xl:inline-flex"
               title="本地数据源已连接"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               LOCAL
             </span>
 
             <button
               type="button"
               onClick={() => setAiOpen(true)}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-[#3B82F6]/35 bg-[#3B82F6]/15 px-2.5 text-[12.5px] font-medium text-[#93C5FD] transition-colors hover:bg-[#3B82F6]/25 hover:text-white"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50/80 px-2.5 text-[12.5px] font-medium text-[#175CD3] transition-colors hover:bg-blue-100/80"
               title="打开右侧 AI 研究助手（Glass-Box）"
             >
-              <Bot className="h-3.5 w-3.5 text-[#3B82F6]" />
+              <Bot className="h-3.5 w-3.5 text-[#175CD3]" />
               AI 助手
             </button>
 
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.08] bg-[#181A1F] text-[#A1A1AA] transition-colors hover:border-white/[0.16] hover:text-[#F4F4F5]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800"
               title="3 分钟新手使用指南"
               aria-label="指南"
             >

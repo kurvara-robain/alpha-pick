@@ -155,12 +155,12 @@ export default function AIAssistantDrawer({
         aria-label="AI 研究助手"
         className="fixed right-0 top-0 z-50 flex h-full w-full max-w-[420px] flex-col border-l border-gray-200 bg-white text-gray-900 shadow-2xl"
       >
-        {/* 头部 */}
-        <div className="flex h-12 items-center justify-between border-b border-gray-800 bg-[#101828] px-4 text-white">
+        {/* 头部：纯白浅色发丝线风格 */}
+        <div className="flex h-12 items-center justify-between border-b border-slate-200 bg-white px-4 text-slate-900">
           <div className="flex items-center gap-2">
-            <Bot className="h-4 w-4 text-amber-400" />
+            <Bot className="h-4 w-4 text-[#175CD3]" />
             <span className="text-sm font-semibold">AI 研究助手</span>
-            <Badge variant="outline" className="border-amber-400/50 bg-amber-500/15 text-[11px] text-amber-300">
+            <Badge variant="outline" className="border-blue-200 bg-blue-50 text-[11px] text-[#175CD3]">
               Glass-Box
             </Badge>
           </div>
@@ -168,7 +168,7 @@ export default function AIAssistantDrawer({
             type="button"
             onClick={onClose}
             aria-label="关闭 AI 助手"
-            className="rounded p-1 text-gray-400 hover:bg-white/10 hover:text-white"
+            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-4 w-4" />
           </button>
