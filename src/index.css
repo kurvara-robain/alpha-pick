@@ -53,8 +53,8 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: "Inter", "Geist", "PingFang SC", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: 14px;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     color-scheme: dark;
   }
@@ -272,29 +272,57 @@
   color: #60A5FA !important;
 }
 
-/* 高密度数据表格（28px–34px 行高 + 零横向抖动） */
+/* ── 中文高分屏可读性字号阶梯（告别 10px/11px 眯眼小字） ── */
+.terminal-dark .text-\[9px\],
+.terminal-dark .text-\[10px\] {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+.terminal-dark .text-\[11px\] {
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+}
+.terminal-dark .text-xs {
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
+}
+.terminal-dark .text-sm {
+  font-size: 14.5px !important;
+  line-height: 1.55 !important;
+}
+.terminal-dark .text-base {
+  font-size: 16px !important;
+}
+.terminal-dark .text-lg {
+  font-size: 20px !important;
+}
+.terminal-dark .text-xl {
+  font-size: 24px !important;
+}
+
+/* 舒展高密度数据表格（38px 舒适行高 + 清晰中文可读性） */
 .terminal-dark table {
   border-collapse: collapse;
 }
 .terminal-dark table thead th {
   background-color: #181A1F;
-  color: #71717A;
-  font-size: 11px;
+  color: #A1A1AA;
+  font-size: 12.5px;
   font-weight: 500;
-  padding-top: 6px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .terminal-dark table tbody tr {
-  height: 30px;
+  height: 38px;
   transition: background-color 80ms ease;
 }
 .terminal-dark table tbody tr:hover {
   background-color: #181A1F !important;
 }
 .terminal-dark table tbody td {
-  font-size: 12px;
-  padding-top: 5px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  font-size: 13.5px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }

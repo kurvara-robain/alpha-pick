@@ -229,21 +229,21 @@ export default function Layout() {
 
   return (
     <div className="terminal-dark min-h-screen bg-[#09090B] font-sans text-[#F4F4F5] antialiased">
-      {/* 顶部全局状态栏：压缩至 40px，碳黑 #111215 + 发丝线底边 */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#111215]">
-        <div className="mx-auto flex h-10 max-w-[1440px] items-center gap-2 px-3">
+      {/* 顶部全局状态栏：48px 舒展高度，碳黑 #111215 + 发丝线底边 */}
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#111215]">
+        <div className="mx-auto flex h-12 max-w-[1440px] items-center gap-2.5 px-4">
           {/* 左区：精简 Logo + 工作区切换 */}
-          <Link to="/" className="flex shrink-0 items-center gap-1.5 transition-opacity hover:opacity-85">
-            <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#3B82F6]">
-              <BrainCircuit size={13} className="text-white" />
+          <Link to="/" className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-85">
+            <span className="flex h-7 w-7 items-center justify-center rounded-[5px] bg-[#3B82F6]">
+              <BrainCircuit size={15} className="text-white" />
             </span>
-            <span className="whitespace-nowrap text-[12px] font-semibold tracking-tight text-[#F4F4F5]">
-              AlphaMind<span className="ml-1 font-mono text-[10px] font-medium text-[#3B82F6]">OS</span>
+            <span className="whitespace-nowrap text-[14px] font-semibold tracking-tight text-[#F4F4F5]">
+              AlphaMind<span className="ml-1 font-mono text-[12px] font-medium text-[#3B82F6]">OS</span>
             </span>
           </Link>
 
           <div
-            className="ml-1 flex shrink-0 items-center rounded-[4px] border border-white/[0.08] bg-[#181A1F] p-0.5"
+            className="ml-1 flex shrink-0 items-center rounded-[5px] border border-white/[0.08] bg-[#181A1F] p-0.5"
             role="group"
             aria-label="团队角色工作区切换"
           >
@@ -257,7 +257,7 @@ export default function Layout() {
                   onClick={() => handleSwitchRole(roleKey)}
                   title={`切换到${meta.fullLabel}工作区`}
                   className={cn(
-                    'whitespace-nowrap rounded-[3px] px-2 py-0.5 text-[11px] font-medium transition-colors',
+                    'whitespace-nowrap rounded-[4px] px-2.5 py-1 text-[12.5px] font-medium transition-colors',
                     isSelected
                       ? 'bg-[#3B82F6] text-white'
                       : 'text-[#A1A1AA] hover:text-[#F4F4F5]',
@@ -269,7 +269,7 @@ export default function Layout() {
             })}
           </div>
 
-          <span className="h-3.5 w-px shrink-0 bg-white/[0.08]" />
+          <span className="h-4 w-px shrink-0 bg-white/[0.08]" />
 
           {/* 角色平铺菜单 */}
           <nav className="flex h-full min-w-0 items-center overflow-x-auto">
@@ -282,7 +282,7 @@ export default function Layout() {
                   to={target}
                   end={item.to === '/'}
                   className={cn(
-                    'flex h-full shrink-0 items-center whitespace-nowrap px-2 text-[12px] font-medium transition-colors',
+                    'flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13.5px] font-medium transition-colors',
                     active
                       ? 'border-b-2 border-[#3B82F6] text-[#F4F4F5]'
                       : 'text-[#A1A1AA] hover:text-[#F4F4F5]',
@@ -351,14 +351,14 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="hidden h-7 w-36 items-center justify-between rounded-[4px] border border-white/[0.08] bg-[#181A1F] px-2 text-[11px] text-[#71717A] transition-colors hover:border-white/[0.16] hover:text-[#A1A1AA] xl:flex"
+              className="hidden h-8 w-36 items-center justify-between rounded-[4px] border border-white/[0.08] bg-[#181A1F] px-2.5 text-[12px] text-[#A1A1AA] transition-colors hover:border-white/[0.16] hover:text-[#F4F4F5] xl:flex"
               title="打开全局命令搜索 (Cmd/Ctrl + K)"
             >
-              <span className="inline-flex items-center gap-1 truncate">
-                <Search className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <Search className="h-3.5 w-3.5" />
                 搜索…
               </span>
-              <kbd className="rounded-[3px] border border-white/[0.08] bg-[#111215] px-1 font-mono text-[10px]">
+              <kbd className="rounded-[3px] border border-white/[0.08] bg-[#111215] px-1 font-mono text-[11px]">
                 ⌘K
               </kbd>
             </button>
@@ -366,7 +366,7 @@ export default function Layout() {
             {/* 环境强隔离标识 */}
             <span
               className={cn(
-                'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[3px] border px-2 py-0.5 font-mono text-[10px] font-semibold',
+                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 py-1 font-mono text-[11.5px] font-semibold',
                 envBadge.cls,
               )}
             >
@@ -376,7 +376,7 @@ export default function Layout() {
 
             {/* 本地数据心跳 */}
             <span
-              className="hidden shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[10px] text-[#71717A] xl:inline-flex"
+              className="hidden shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[11px] text-[#A1A1AA] 2xl:inline-flex"
               title="本地数据源已连接"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
@@ -386,7 +386,7 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => setAiOpen(true)}
-              className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-[#3B82F6]/35 bg-[#3B82F6]/15 px-2 text-[11px] font-medium text-[#93C5FD] transition-colors hover:bg-[#3B82F6]/25 hover:text-white"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-[#3B82F6]/35 bg-[#3B82F6]/15 px-2.5 text-[12.5px] font-medium text-[#93C5FD] transition-colors hover:bg-[#3B82F6]/25 hover:text-white"
               title="打开右侧 AI 研究助手（Glass-Box）"
             >
               <Bot className="h-3.5 w-3.5 text-[#3B82F6]" />
@@ -396,11 +396,11 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.08] bg-[#181A1F] text-[#A1A1AA] transition-colors hover:border-white/[0.16] hover:text-[#F4F4F5]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.08] bg-[#181A1F] text-[#A1A1AA] transition-colors hover:border-white/[0.16] hover:text-[#F4F4F5]"
               title="3 分钟新手使用指南"
               aria-label="指南"
             >
-              <HelpCircle className="h-3.5 w-3.5" />
+              <HelpCircle className="h-4 w-4" />
             </button>
           </div>
         </div>
