@@ -675,20 +675,20 @@ export default function ResearchPage() {
                           score: d.score,
                         }))}
                       >
-                        <PolarGrid stroke="#e5e7eb" />
-                        <PolarAngleAxis dataKey="name" tick={{ fill: '#475569', fontSize: 11 }} />
-                        <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 9 }} />
+                        <PolarGrid stroke="rgba(255,255,255,0.08)" />
+                        <PolarAngleAxis dataKey="name" tick={{ fill: '#A1A1AA', fontSize: 11 }} />
+                        <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#71717A', fontSize: 9 }} />
                         <Tooltip
-                          contentStyle={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 12 }}
+                          contentStyle={{ background: '#1F2229', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 4, fontSize: 11, color: '#F4F4F5' }}
                           formatter={(v: number) => [`${v} 分`, '维度得分']}
                         />
                         <Radar
                           name="得分"
                           dataKey="score"
-                          stroke="#175CD3"
-                          fill="#175CD3"
+                          stroke="#3B82F6"
+                          fill="#3B82F6"
                           fillOpacity={0.22}
-                          strokeWidth={2}
+                          strokeWidth={1.5}
                         />
                       </RadarChart>
                     </ResponsiveContainer>

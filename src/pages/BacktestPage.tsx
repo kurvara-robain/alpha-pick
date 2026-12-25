@@ -55,10 +55,11 @@ import RunComparePanel from '@/components/RunComparePanel'
 import type { BacktestConfig, BacktestResult, BacktestRunRecord, ExperimentRun, RebalanceFreq } from '@/lib/types'
 
 const TOOLTIP_STYLE = {
-  backgroundColor: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 8,
-  fontSize: 12,
+  backgroundColor: '#1F2229',
+  border: '1px solid rgba(255, 255, 255, 0.12)',
+  borderRadius: 4,
+  fontSize: 11,
+  color: '#F4F4F5',
 } as const
 
 function toggleId(list: string[], id: string): string[] {
@@ -178,16 +179,16 @@ function ResultView({ result }: { result: BacktestResult }) {
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={result.curve} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-              <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="rgba(255,255,255,0.04)" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="date"
-                tick={{ fill: '#64748b', fontSize: 11 }}
+                tick={{ fill: '#71717A', fontSize: 10 }}
                 tickLine={false}
-                axisLine={{ stroke: '#1e293b' }}
+                axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
               />
               <YAxis
                 domain={['auto', 'auto']}
-                tick={{ fill: '#64748b', fontSize: 11 }}
+                tick={{ fill: '#71717A', fontSize: 10 }}
                 tickLine={false}
                 axisLine={false}
                 width={52}
@@ -195,7 +196,7 @@ function ResultView({ result }: { result: BacktestResult }) {
               />
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
-                labelStyle={{ color: '#94a3b8' }}
+                labelStyle={{ color: '#A1A1AA' }}
                 formatter={(value, name) => [
                   Number(value).toFixed(4),
                   name === 'strategy' ? '策略净值' : '沪深300',
@@ -203,7 +204,7 @@ function ResultView({ result }: { result: BacktestResult }) {
               />
               <Legend
                 formatter={(v: string) => (
-                  <span className="text-xs text-gray-500">
+                  <span className="text-[11px] text-[#A1A1AA]">
                     {v === 'strategy' ? '策略净值' : '沪深300 基准'}
                   </span>
                 )}
@@ -211,16 +212,16 @@ function ResultView({ result }: { result: BacktestResult }) {
               <Line
                 type="monotone"
                 dataKey="strategy"
-                stroke="#175CD3"
-                strokeWidth={2}
+                stroke="#3B82F6"
+                strokeWidth={1.5}
                 dot={false}
               />
               <Line
                 type="monotone"
                 dataKey="benchmark"
-                stroke="#94a3b8"
-                strokeWidth={1.5}
-                strokeDasharray="6 4"
+                stroke="#71717A"
+                strokeWidth={1.2}
+                strokeDasharray="4 4"
                 dot={false}
               />
             </LineChart>
@@ -246,11 +247,11 @@ function ResultView({ result }: { result: BacktestResult }) {
                     <stop offset="100%" stopColor="#f43f5e" stopOpacity={0.04} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 10 }} tickLine={false} />
+                <CartesianGrid stroke="rgba(255,255,255,0.04)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: '#71717A', fontSize: 10 }} tickLine={false} axisLine={{ stroke: 'rgba(255,255,255,0.08)' }} />
                 <YAxis
                   domain={['auto', 0]}
-                  tick={{ fill: '#64748b', fontSize: 10 }}
+                  tick={{ fill: '#71717A', fontSize: 10 }}
                   tickLine={false}
                   axisLine={false}
                   width={48}
@@ -258,13 +259,13 @@ function ResultView({ result }: { result: BacktestResult }) {
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  labelStyle={{ color: '#94a3b8' }}
+                  labelStyle={{ color: '#A1A1AA' }}
                   formatter={(value) => [`${Number(value).toFixed(2)}%`, '相对前期高点回撤']}
                 />
                 <Area
                   type="monotone"
                   dataKey="drawdown"
-                  stroke="#e11d48"
+                  stroke="#F43F5E"
                   strokeWidth={1.5}
                   fill="url(#ddFill)"
                   dot={false}
