@@ -237,7 +237,10 @@ def run_backtest(args):
                 conditions = parsed
         except Exception:
             conditions = []
-    capital = 1_000_000
+    capital = float(args.capital)
+    if capital <= 0:
+        log_progress(100, "回测失败：初始资金必须大于 0")
+        sys.exit(2)
     commission_rate = 0.00025
     stamp_tax_rate = 0.0005
     slippage = 0.001
@@ -328,7 +331,7 @@ def run_backtest(args):
     # 计算指标
     if len(nav_history) < 2:
         log_progress(100, "回测失败：交易日不足")
-        return
+        sys.exit(2)
     
     initial_nav = nav_history[0]['nav']
     final_nav = nav_history[-1]['nav']
@@ -449,6 +452,7 @@ if __name__ == '__main__':
     parser.add_argument('--end', default='2026-01-01')
     parser.add_argument('--rebalance', default='monthly')
     parser.add_argument('--top-n', type=int, default=25)
+    parser.add_argument('--capital', type=float, default=1000000.0)
     parser.add_argument('--task-id', default='default')
     args = parser.parse_args()
     run_backtest(args)

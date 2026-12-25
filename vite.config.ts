@@ -6,6 +6,7 @@ import type { Plugin, ResolvedConfig } from "vite"
 import { inspectAttr } from 'kimi-plugin-inspect-react'
 import { refreshApi } from "./vite-plugins/refresh-api"
 import { taskApi } from "./vite-plugins/task-api"
+import { v3Api } from "./vite-plugins/v3-api"
 
 const PUBLIC_DIR = path.resolve(__dirname, "public")
 const QLIB_STATIC_PREFIX = path.join("data", "qlib_data")
@@ -218,7 +219,7 @@ export default defineConfig({
   base: './',
   // Replaced by runtimePublicAssets() to avoid eagerly indexing qlib_data.
   publicDir: false,
-  plugins: [runtimePublicAssets(), inspectAttr(), react(), alphamindSync(), teamStateApi(), refreshApi(), taskApi()],
+  plugins: [runtimePublicAssets(), inspectAttr(), react(), alphamindSync(), teamStateApi(), v3Api(), refreshApi(), taskApi()],
   server: {
     port: 7200,
     watch: {

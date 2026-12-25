@@ -268,7 +268,7 @@ function ruleValueOf(s: UniverseStock, field: string): number | null {
 
 /**
  * 计算某条因子规则在全市场截面上满足条件的股票 code 集合（惰性计算并缓存）：
- * asc 取字段值最小的 topPct%，desc 取最大的 topPct%；null/undefined 不参与排名。
+ * asc 取字段值最小的 topPct%，desc 取最大的 topPct%；同分按股票代码升序稳定排序（R02）。
  */
 function ruleSetFor(ctx: ScreenCtx, rule: FactorRule): Set<string> {
   const key = `${rule.field}|${rule.dir}|${rule.topPct}`
@@ -277,7 +277,7 @@ function ruleSetFor(ctx: ScreenCtx, rule: FactorRule): Set<string> {
     const ranked = ctx.universe
       .map((s) => ({ code: s.code, v: ruleValueOf(s, rule.field) }))
       .filter((x): x is { code: string; v: number } => x.v !== null)
-      .sort((a, b) => (rule.dir === 'asc' ? a.v - b.v : b.v - a.v))
+      .sort((a, b) => (rule.dir === 'asc' ? a.v - b.v : b.v - a.v) || a.code.localeCompare(b.code))
     const count = Math.ceil((ranked.length * rule.topPct) / 100)
     set = new Set(ranked.slice(0, count).map((x) => x.code))
     ctx.ruleRankMaps.set(key, set)
@@ -285,31 +285,49 @@ function ruleSetFor(ctx: ScreenCtx, rule: FactorRule): Set<string> {
   return set
 }
 
+function compareNum(v: number, op: string, target: number): boolean {
+  if (op === '<') return v < target
+  if (op === '<=' || op === '≤') return v <= target
+  if (op === '>') return v > target
+  if (op === '>=' || op === '≥') return v >= target
+  if (op === '=') return Math.abs(v - target) <= 1e-9
+  return false
+}
+
 function matchCondition(s: UniverseStock, c: StrategyCondition, ctx: ScreenCtx): boolean {
   const range = Array.isArray(c.value) ? (c.value as [number, number]) : null
   switch (c.field) {
     case 'pe':
-      if (range) return s.pe > range[0] && s.pe < range[1]
-      return s.pe > 0 && (c.op === '<' ? s.pe < Number(c.value) : s.pe > Number(c.value))
+      if (s.pe <= 0 || Number.isNaN(s.pe)) return false
+      if (range) return s.pe >= range[0] && s.pe <= range[1]
+      return compareNum(s.pe, c.op, Number(c.value))
     case 'roe':
-      return s.roe !== null && s.roe !== undefined && (c.op === '<' ? s.roe < Number(c.value) : s.roe > Number(c.value))
+      if (s.roe === null || s.roe === undefined || Number.isNaN(s.roe)) return false
+      if (range) return s.roe >= range[0] && s.roe <= range[1]
+      return compareNum(s.roe, c.op, Number(c.value))
     case 'industry':
       return (s.industry ?? '').toLowerCase().includes(String(c.value).toLowerCase())
     case 'pb':
-      return c.op === '<' ? s.pb < Number(c.value) : s.pb > Number(c.value)
+      if (s.pb <= 0 || Number.isNaN(s.pb)) return false
+      if (range) return s.pb >= range[0] && s.pb <= range[1]
+      return compareNum(s.pb, c.op, Number(c.value))
     case 'mktCap':
-      if (range) return s.mktCap > range[0] && s.mktCap < range[1]
-      return c.op === '>' ? s.mktCap > Number(c.value) : s.mktCap < Number(c.value)
+      if (s.mktCap <= 0 || Number.isNaN(s.mktCap)) return false
+      if (range) return s.mktCap >= range[0] && s.mktCap <= range[1]
+      return compareNum(s.mktCap, c.op, Number(c.value))
     case 'turnover':
-      return c.op === '>' ? s.turnover > Number(c.value) : s.turnover < Number(c.value)
+      if (Number.isNaN(s.turnover)) return false
+      if (range) return s.turnover >= range[0] && s.turnover <= range[1]
+      return compareNum(s.turnover, c.op, Number(c.value))
     case 'aiScore':
-      return s.aiScore > Number(c.value)
+      if (Number.isNaN(s.aiScore)) return false
+      return compareNum(s.aiScore, c.op, Number(c.value))
     case 'exclude_st':
       return !s.name.includes('ST')
     case 'exclude_subnew':
       return listedDays(s) >= 365 // 上市不满一年剔除
     case 'list_years':
-      return listedDays(s) >= Number(c.value) * 365
+      return compareNum(listedDays(s) / 365, c.op, Number(c.value))
     case 'ocf_4q': {
       // 连续四个单季度经营现金流净额均为正（数据不足四季视为不满足）
       if (!s.cashflow || s.cashflow.length < 4) return false
@@ -321,7 +339,7 @@ function matchCondition(s: UniverseStock, c: StrategyCondition, ctx: ScreenCtx):
     case 'mom_range': {
       const w = c.window ?? 20
       const m = momOf(s, w)
-      return range ? m > range[0] && m < range[1] : true
+      return range ? m >= range[0] && m <= range[1] : false
     }
     case '__sort':
       return true // 排序指令，不参与过滤
@@ -332,7 +350,8 @@ function matchCondition(s: UniverseStock, c: StrategyCondition, ctx: ScreenCtx):
       return idx !== undefined && idx < Math.ceil((ranked.size * Number(c.value)) / 100)
     }
     default:
-      return true
+      // R01: 未知字段禁止默认通过
+      return false
   }
 }
 
@@ -356,10 +375,13 @@ export async function screeningCore(strategies: Strategy[], factors: Factor[]): 
   const universe = await loadUniverse()
   const ctx: ScreenCtx = { universe, rankMaps: new Map(), ruleRankMaps: new Map() }
   const items: ScreenHit[] = []
+  const hasExecutableFactor = factors.some((f) => Boolean(f.rule))
+  if (strategies.length === 0 && !hasExecutableFactor) return []
+
   for (const s of universe) {
     const hitBy: string[] = []
     const hitStrategyIds: string[] = []
-    let allPass = strategies.length > 0
+    let allPass = true
     for (const st of strategies) {
       if (st.conditions.some((c) => !matchCondition(s, c, ctx))) {
         allPass = false
@@ -402,18 +424,21 @@ export async function screeningCore(strategies: Strategy[], factors: Factor[]): 
       if (f.category === '规模' && s.mktCap < 500) hitBy.push(`因子「${f.name}」：中小市值`)
     }
     if (hitBy.length > 0) {
-      items.push({ code: s.code, name: s.name, reasons: hitBy.slice(0, 4), strategyIds: hitStrategyIds, factorScores })
+      // R02: 保留完整入选原因证据，不在数据层截断为 4 条
+      items.push({ code: s.code, name: s.name, reasons: hitBy, strategyIds: hitStrategyIds, factorScores })
     }
   }
-  // 排序指令：按换手率降序（以当日换手率快照为口径）
+  // 排序指令：按换手率降序，同分按代码升序稳定排序
   const sortByTurnover = strategies.some((st) =>
     st.conditions.some((c) => c.field === '__sort' && c.value === 'turnover' && c.op === 'desc'),
   )
   if (sortByTurnover) {
     const turnoverOf = new Map(universe.map((x) => [x.code, x.turnover]))
-    return items.sort((a, b) => (turnoverOf.get(b.code) ?? 0) - (turnoverOf.get(a.code) ?? 0))
+    return items.sort(
+      (a, b) => (turnoverOf.get(b.code) ?? 0) - (turnoverOf.get(a.code) ?? 0) || a.code.localeCompare(b.code),
+    )
   }
-  return items.sort((a, b) => b.reasons.length - a.reasons.length)
+  return items.sort((a, b) => b.reasons.length - a.reasons.length || a.code.localeCompare(b.code))
 }
 
 /** legacy 路径：策略/因子 ID → db 读取 → WatchItem 列表（行为不变） */
