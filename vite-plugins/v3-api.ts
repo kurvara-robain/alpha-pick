@@ -11,8 +11,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import type { Plugin, ViteDevServer } from 'vite'
-import { PYTHON_ENV, PYTHON_EXECUTABLE } from './python-runtime'
+import { resolvePythonExecutable } from './python-runtime'
 import { PROJECT_ROOT, projectPath } from './runtime'
+
+const VENV_PY = projectPath('.venv', 'bin', 'python')
+const PYTHON_EXECUTABLE = fs.existsSync(VENV_PY) ? VENV_PY : resolvePythonExecutable()
+const PYTHON_ENV = { ...process.env, PYTHONUTF8: '1' }
 
 const V3_ROOT = projectPath('.runtime', 'v3')
 const SNAPSHOTS_DIR = path.join(V3_ROOT, 'snapshots')

@@ -9,6 +9,7 @@ interface ComparableItem {
   id: string
   label: string
   kind: 'run' | 'backtest'
+  screened: boolean
   asOfDate: string
   dateRange: string
   rebalance: string
@@ -42,6 +43,7 @@ export default function RunComparePanel({ currentRunId }: { currentRunId?: strin
         id: `run:${r.id}`,
         label: `Run #${r.id.slice(-6)} · ${r.originalQuery.raw || '未命名'}`,
         kind: 'run',
+        screened: Boolean(snap) || r.status === 'screened' || r.status === 'completed',
         asOfDate: r.asOfDate,
         dateRange: bt ? `${bt.config.startDate} ~ ${bt.config.endDate}` : `截至 ${r.asOfDate}`,
         rebalance: bt?.config.rebalance ?? r.screeningSpec.rebalance,
@@ -61,6 +63,7 @@ export default function RunComparePanel({ currentRunId }: { currentRunId?: strin
         id: `bt:${b.id}`,
         label: `回测 · ${b.config.moduleName} (${b.config.startDate.slice(2)})`,
         kind: 'backtest',
+        screened: true,
         asOfDate: b.config.endDate,
         dateRange: `${b.config.startDate} ~ ${b.config.endDate}`,
         rebalance: b.config.rebalance,
@@ -232,13 +235,19 @@ export default function RunComparePanel({ currentRunId }: { currentRunId?: strin
         </table>
       </div>
 
-      {/* 候选股重叠与差异 */}
+      {/* 候选股重叠与差异（R08/T26: 任一版本未筛选时显示“待筛选”，不误报 0% 重叠） */}
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-gray-800">候选股票池重叠度分析</span>
-          <Badge variant="outline" className="border-amber-300 bg-amber-50 font-mono text-amber-800">
-            重合 {common.length} 只 · Jaccard 重叠率 {overlapPct}%
-          </Badge>
+          {!itemA?.screened || !itemB?.screened ? (
+            <Badge variant="outline" className="border-gray-300 bg-white font-mono text-gray-500">
+              待筛选（{!itemA?.screened ? '版本 A 未筛选' : ''}{!itemA?.screened && !itemB?.screened ? ' · ' : ''}{!itemB?.screened ? '版本 B 未筛选' : ''}）
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="border-amber-300 bg-amber-50 font-mono text-amber-800">
+              重合 {common.length} 只 · Jaccard 重叠率 {overlapPct}%
+            </Badge>
+          )}
         </div>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
           <div className="rounded border border-gray-200 bg-white p-2">

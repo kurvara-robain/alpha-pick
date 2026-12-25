@@ -84,12 +84,12 @@ function MetricCard({ label, value, cls }: { label: string; value: string; cls: 
 function ResultView({ result }: { result: BacktestResult }) {
   const m = result.metrics
   const metrics = [
-    { label: '累计收益', value: fmtPct(m.totalReturn), cls: pctColor(m.totalReturn) },
-    { label: '年化收益', value: fmtPct(m.annualReturn), cls: pctColor(m.annualReturn) },
-    { label: '最大回撤', value: fmtPct(m.maxDrawdown), cls: pctColor(m.maxDrawdown) },
-    { label: '夏普比率', value: m.sharpe.toFixed(2), cls: 'text-amber-500' },
-    { label: '胜率', value: `${m.winRate.toFixed(1)}%`, cls: 'text-gray-900' },
-    { label: '换手率', value: `${m.turnover}%`, cls: 'text-gray-900' },
+    { label: '累计收益', value: typeof m.totalReturn === 'number' ? fmtPct(m.totalReturn) : '不适用', cls: typeof m.totalReturn === 'number' ? pctColor(m.totalReturn) : 'text-gray-400' },
+    { label: '年化收益', value: typeof m.annualReturn === 'number' ? fmtPct(m.annualReturn) : '不适用', cls: typeof m.annualReturn === 'number' ? pctColor(m.annualReturn) : 'text-gray-400' },
+    { label: '最大回撤', value: typeof m.maxDrawdown === 'number' ? fmtPct(m.maxDrawdown) : '不适用', cls: typeof m.maxDrawdown === 'number' ? pctColor(m.maxDrawdown) : 'text-gray-400' },
+    { label: '夏普比率', value: typeof m.sharpe === 'number' ? m.sharpe.toFixed(2) : '不适用', cls: typeof m.sharpe === 'number' ? 'text-amber-500' : 'text-gray-400' },
+    { label: '胜率', value: typeof m.winRate === 'number' ? `${m.winRate.toFixed(1)}%` : '不适用', cls: 'text-gray-900' },
+    { label: '换手率', value: typeof m.turnover === 'number' ? `${m.turnover}%` : '不适用', cls: 'text-gray-900' },
   ]
   const drawdownCurve = useMemo(() => {
     let peak = 1
@@ -707,6 +707,10 @@ function LegacyBacktest() {
       if (mode !== 'rolling_rescreen' && codes.length === 0 && conditions.length === 0) {
         throw new Error('当前所选策略与因子未筛出股票，无法提交交易仿真回测')
       }
+      const capNum = Number(capital)
+      if (!Number.isFinite(capNum) || capNum <= 0) {
+        throw new Error('初始资金必须为正数')
+      }
       setResearchStatus(mode === 'rolling_rescreen' ? 'Python 引擎按历史各调仓日重算因子中…' : '提交到 Python 交易仿真引擎…')
       const { taskId } = await submitBacktest({
         strategyIds,
@@ -718,6 +722,7 @@ function LegacyBacktest() {
         endDate,
         rebalance,
         topN: 25,
+        capital: capNum,
       })
       setResearchTaskId(taskId)
       pollTask(taskId,
@@ -726,11 +731,25 @@ function LegacyBacktest() {
           setResearchRunning(false)
           if (task.status === 'completed') {
             setResearchStatus('✓ 研究级回测完成')
-            // 尝试加载产物
+            // 尝试加载产物（R05: 保留后端返回的真实执行配置，不以页面表单覆盖）
             fetch(`/data/research-backtest-${taskId}.json`)
               .then((r) => r.json())
               .then((data) => {
-                setResult({ ...data, credibility: 'research', id: taskId, config: { moduleName, strategyIds, factorIds, startDate, endDate, rebalance, capital: Number(capital) || 0 } } as BacktestResult)
+                const actualCfg = data.config ?? {}
+                setResult({
+                  ...data,
+                  credibility: 'research',
+                  id: taskId,
+                  config: {
+                    moduleName,
+                    strategyIds,
+                    factorIds,
+                    startDate: actualCfg.startDate ?? startDate,
+                    endDate: actualCfg.endDate ?? endDate,
+                    rebalance: actualCfg.rebalance ?? rebalance,
+                    capital: Number(actualCfg.initialCapital ?? actualCfg.capital ?? capital),
+                  },
+                } as BacktestResult)
               })
               .catch(() => setResearchStatus('产物加载失败'))
           } else {

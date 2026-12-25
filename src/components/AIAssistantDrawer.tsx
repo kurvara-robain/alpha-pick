@@ -84,6 +84,7 @@ export default function AIAssistantDrawer({
   const [parsing, setParsing] = useState(false)
   const [parsed, setParsed] = useState<ParseResult | null>(null)
   const [ambiguous, setAmbiguous] = useState<AmbiguousHint[]>([])
+  const [ackUnsupported, setAckUnsupported] = useState(false)
 
   const activeRun = activeRunId ? getRun(activeRunId) : null
 
@@ -114,6 +115,7 @@ export default function AIAssistantDrawer({
       }
       setParsed({ ...res, conditions: extraConds })
       setAmbiguous(hints)
+      setAckUnsupported(false)
     } finally {
       setParsing(false)
     }
@@ -235,11 +237,23 @@ export default function AIAssistantDrawer({
                 ) : (
                   <div className="space-y-1.5">
                     {parsed.conditions.map((c, idx) => (
-                      <div key={idx} className="flex items-center justify-between rounded border border-gray-200 bg-white px-2.5 py-1.5">
+                      <div key={idx} className="flex items-center justify-between gap-2 rounded border border-gray-200 bg-white px-2.5 py-1.5">
                         <span className="font-mono text-[11px] font-medium text-[#175CD3]">
                           {c.field} {c.op} {Array.isArray(c.value) ? c.value.join('~') : String(c.value)}
                         </span>
-                        <span className="truncate pl-2 text-[10px] text-gray-400">{c.raw}</span>
+                        <span className="min-w-0 flex-1 truncate text-right text-[10px] text-gray-400">{c.raw}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setParsed((prev) =>
+                              prev ? { ...prev, conditions: prev.conditions.filter((_, i) => i !== idx) } : prev,
+                            )
+                          }
+                          aria-label="删除该条件"
+                          className="text-gray-400 hover:text-rose-500"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -277,14 +291,23 @@ export default function AIAssistantDrawer({
                       </Badge>
                     ))}
                   </div>
+                  <label className="mt-2 flex cursor-pointer items-center gap-1.5 text-[11px] text-amber-900">
+                    <input
+                      type="checkbox"
+                      checked={ackUnsupported}
+                      onChange={(e) => setAckUnsupported(e.target.checked)}
+                    />
+                    我已确认上述未支持片段不会参与计算，仅按已识别条件执行
+                  </label>
                 </div>
               )}
 
-              {/* 确认执行 */}
+              {/* 确认执行（R08/T25: 存在未支持条件时必须显式勾选确认，禁止静默跳过） */}
               {parsed.conditions.length > 0 && (
                 <Button
+                  disabled={parsed.unsupported.length > 0 && !ackUnsupported}
                   onClick={() => void handleConfirmRun()}
-                  className="w-full bg-emerald-600 text-xs text-white hover:bg-emerald-700"
+                  className="w-full bg-emerald-600 text-xs text-white hover:bg-emerald-700 disabled:opacity-50"
                 >
                   {activeRun ? <GitBranch className="mr-1.5 h-3.5 w-3.5" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
                   {activeRun ? '确认并生成对照实验（保留原研究）' : '确认并创建新研究任务'}

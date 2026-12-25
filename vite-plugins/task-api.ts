@@ -365,6 +365,11 @@ async function handleTaskRequest(
           const endDate = (params.endDate as string) ?? '2026-01-01'
           const rebalance = (params.rebalance as string) ?? 'monthly'
           const topN = (params.topN as number) ?? 25
+          const capital = Number(params.capital ?? 1000000)
+          if (!Number.isFinite(capital) || capital <= 0) {
+            json(res, 422, { ok: false, error: '初始资金 capital 必须为正数' })
+            return
+          }
 
           runPythonScript(scriptPath, [
             '--strategy-ids', strategyIds,
@@ -376,6 +381,7 @@ async function handleTaskRequest(
             '--end', endDate,
             '--rebalance', rebalance,
             '--top-n', String(topN),
+            '--capital', String(capital),
             '--task-id', id,
           ], task)
 

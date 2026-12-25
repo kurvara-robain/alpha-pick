@@ -27,6 +27,7 @@ export async function submitBacktest(params: {
   endDate: string
   rebalance: string
   topN: number
+  capital?: number
 }): Promise<{ taskId: string }> {
   const res = await fetch('/api/tasks/backtest', {
     method: 'POST',

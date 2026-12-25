@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "demo:v3": "node scripts/demo-v3.mjs",
+    "verify:v3": "node scripts/verify-v3.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
