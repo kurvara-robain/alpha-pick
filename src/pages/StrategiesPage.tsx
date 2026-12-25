@@ -36,6 +36,8 @@ import type { ExperimentRun, Strategy, StrategyCondition, StrategyKind } from '@
 const FIELD_LABELS: Record<string, string> = {
   pe: '市盈率',
   pb: '市净率',
+  roe: 'ROE',
+  industry: '所属行业',
   mktCap: '总市值',
   turnover: '换手率',
   mom_rank: '动量排名',
@@ -70,6 +72,10 @@ function conditionLabel(c: StrategyCondition): string {
       return range ? `市盈率 ${range[0]} ~ ${range[1]}` : `市盈率 ${c.op} ${c.value}`
     case 'pb':
       return range ? `市净率 ${range[0]} ~ ${range[1]}` : `市净率 ${c.op} ${c.value}`
+    case 'roe':
+      return `ROE ${c.op} ${c.value}%`
+    case 'industry':
+      return `行业包含「${c.value}」`
     case 'above_ma':
       return `收盘价站上 ${c.value} 日均线`
     case 'list_years':
@@ -354,6 +360,26 @@ export default function StrategiesPage() {
             </Button>
           </div>
 
+          {/* 快捷示例短句 */}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-[11px] text-gray-400">一键填入示例：</span>
+            {[
+              '市盈率低于20倍、ROE大于15%、剔除ST和次新股',
+              '总市值100亿到1000亿、市净率不超过3、连续4季度经营现金流为正',
+              '行业包含半导体、近20个交易日涨幅排名前30%、换手率大于2%',
+              '市盈率不超过15、换手率小于3%、上市满3年、剔除ST',
+            ].map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                onClick={() => setNlText(sample)}
+                className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-[11px] text-gray-600 transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
+              >
+                {sample}
+              </button>
+            ))}
+          </div>
+
           {/* 解析结果回显区 */}
           {parsed && (
             <div className="space-y-4 rounded-lg border border-gray-300/80 bg-gray-100/50 p-4">
@@ -393,9 +419,9 @@ export default function StrategiesPage() {
               )}
 
               {parsed.unsupported.length > 0 && (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
-                  <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
-                    <AlertTriangle className="h-4 w-4" />
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+                  <div className="flex items-center gap-2 text-sm font-medium text-amber-900">
+                    <AlertTriangle className="h-4 w-4 text-amber-600" />
                     以下片段暂不支持
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -403,13 +429,13 @@ export default function StrategiesPage() {
                       <Badge
                         key={`${u}-${i}`}
                         variant="outline"
-                        className="border-amber-500/50 text-amber-300"
+                        className="border-amber-400 bg-white text-amber-800"
                       >
                         暂不支持 · {u}
                       </Badge>
                     ))}
                   </div>
-                  <p className="mt-2 text-xs text-amber-200/70">
+                  <p className="mt-2 text-xs text-amber-800">
                     这些条件不会生效，也绝不会被静默丢弃——保存后会随策略一并展示，便于后续补充支持。
                   </p>
                 </div>
@@ -507,7 +533,7 @@ export default function StrategiesPage() {
                   size="sm"
                   variant="outline"
                   onClick={() => handleAddSeed(seedItem)}
-                  className="mt-1 border-cyan-500/40 text-amber-500 hover:bg-amber-100 hover:text-cyan-200"
+                  className="mt-1 border-amber-300 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
                 >
                   一键添加
                 </Button>
@@ -649,7 +675,7 @@ function StrategyCard({
             <Badge
               key={i}
               variant="outline"
-              className="border-cyan-500/30 text-cyan-200/90 font-mono tabular-nums"
+              className="border-cyan-200 bg-cyan-50/70 text-cyan-800 font-mono tabular-nums"
             >
               {conditionLabel(c)}
             </Badge>

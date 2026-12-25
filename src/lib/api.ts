@@ -62,16 +62,32 @@ const RULES: Rule[] = [
     build: (m) => ({ field: '__sort', op: 'desc', value: 'turnover', raw: m[0] }),
   },
   {
-    re: /(市盈率|PE|pe)\s*(低于|小于|<|≤)\s*(\d+(?:\.\d+)?)/,
+    re: /(?:ROE|roe|净资产收益率)\s*(大于|高于|超过|不低于|至少|>|≥)\s*(\d+(?:\.\d+)?)\s*%?/,
+    build: (m) => ({ field: 'roe', op: '>', value: Number(m[2]), raw: m[0] }),
+  },
+  {
+    re: /(?:ROE|roe|净资产收益率)\s*(低于|小于|不超过|<|≤)\s*(\d+(?:\.\d+)?)\s*%?/,
+    build: (m) => ({ field: 'roe', op: '<', value: Number(m[2]), raw: m[0] }),
+  },
+  {
+    re: /(?:行业|板块)(?:为|是|包含|属于)\s*([\u4e00-\u9fa5A-Za-z0-9]{2,10})/,
+    build: (m) => ({ field: 'industry', op: 'contains', value: m[1], raw: m[0] }),
+  },
+  {
+    re: /(市盈率|PE|pe)\s*(低于|小于|不超过|不高于|<|≤)\s*(\d+(?:\.\d+)?)/,
     build: (m) => ({ field: 'pe', op: '<', value: Number(m[3]), raw: m[0] }),
   },
   {
-    re: /(市净率|PB|pb)\s*(低于|小于|<|≤)\s*(\d+(?:\.\d+)?)/,
+    re: /(市净率|PB|pb)\s*(低于|小于|不超过|不高于|<|≤)\s*(\d+(?:\.\d+)?)/,
     build: (m) => ({ field: 'pb', op: '<', value: Number(m[3]), raw: m[0] }),
   },
   {
-    re: /市值\s*(大于|超过|高于|>)\s*(\d+(?:\.\d+)?)\s*亿/,
+    re: /(?:总市值|市值)\s*(大于|超过|高于|不低于|至少|>|≥)\s*(\d+(?:\.\d+)?)\s*亿/,
     build: (m) => ({ field: 'mktCap', op: '>', value: Number(m[2]), raw: m[0] }),
+  },
+  {
+    re: /(?:总市值|市值)\s*(低于|小于|不超过|不高于|<|≤)\s*(\d+(?:\.\d+)?)\s*亿/,
+    build: (m) => ({ field: 'mktCap', op: '<', value: Number(m[2]), raw: m[0] }),
   },
   {
     re: /近\s*(\d+)\s*(?:个)?交易日涨幅排名前\s*(\d+(?:\.\d+)?)\s*%/,
@@ -98,8 +114,12 @@ const RULES: Rule[] = [
     build: (m) => ({ field: 'exclude_subnew', op: '=', value: true, raw: m[0] }),
   },
   {
-    re: /换手率\s*(大于|超过|高于|>)\s*(\d+(?:\.\d+)?)\s*%/,
+    re: /换手率\s*(大于|超过|高于|不低于|>|≥)\s*(\d+(?:\.\d+)?)\s*%?/,
     build: (m) => ({ field: 'turnover', op: '>', value: Number(m[2]), raw: m[0] }),
+  },
+  {
+    re: /换手率\s*(低于|小于|不超过|不高于|<|≤)\s*(\d+(?:\.\d+)?)\s*%?/,
+    build: (m) => ({ field: 'turnover', op: '<', value: Number(m[2]), raw: m[0] }),
   },
   {
     re: /AI\s*评分\s*(大于|超过|高于|>)\s*(\d+)/,
@@ -273,6 +293,8 @@ function matchCondition(s: UniverseStock, c: StrategyCondition, ctx: ScreenCtx):
       return s.pe > 0 && (c.op === '<' ? s.pe < Number(c.value) : s.pe > Number(c.value))
     case 'roe':
       return s.roe !== null && s.roe !== undefined && (c.op === '<' ? s.roe < Number(c.value) : s.roe > Number(c.value))
+    case 'industry':
+      return (s.industry ?? '').toLowerCase().includes(String(c.value).toLowerCase())
     case 'pb':
       return c.op === '<' ? s.pb < Number(c.value) : s.pb > Number(c.value)
     case 'mktCap':
